@@ -230,7 +230,11 @@ export async function generateReport(
             }
           : {})
       },
-      include: { vehicle: true, assignedMechanic: true },
+      include: {
+        vehicle: true,
+        assignedMechanic: true,
+        mechanics: { orderBy: { position: 'asc' }, include: { driver: true } }
+      },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }]
     });
     result.columns = columns([
@@ -238,7 +242,7 @@ export async function generateReport(
       ['plate', 'Plate number'],
       ['maintenanceType', 'Maintenance type'],
       ['date', 'Request date'],
-      ['mechanic', 'Assigned mechanic'],
+      ['mechanic', 'Assigned mechanics'],
       ['status', 'Status'],
       ['serviceLocation', 'Service location'],
       ['repairType', 'Repair complexity'],
@@ -249,7 +253,9 @@ export async function generateReport(
       plate: o.vehicle.licensePlate,
       maintenanceType: maintenanceTypeLabel(o.maintenanceType),
       date: dateLabel(o.dateOfRequest ?? o.createdAt),
-      mechanic: o.assignedMechanic?.fullName ?? null,
+      mechanic:
+        o.mechanics.map((m) => m.driver.fullName).join(', ') ||
+        (o.assignedMechanic?.fullName ?? null),
       status: titleCase(o.status),
       serviceLocation: titleCase(o.serviceLocation),
       repairType: titleCase(o.repairDone),

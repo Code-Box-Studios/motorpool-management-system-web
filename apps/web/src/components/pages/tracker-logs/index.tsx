@@ -188,13 +188,7 @@ function PacketDetails({ packet }: { packet: TrackerPacketLog }) {
               Speed:{' '}
               {packet.speed === null ? 'Unknown' : `${packet.speed} km/h`} ·
               Heading:{' '}
-              {packet.heading === null ? 'Unknown' : `${packet.heading}°`} ·
-              Ignition:{' '}
-              {packet.ignition === null
-                ? 'Unknown'
-                : packet.ignition
-                  ? 'On'
-                  : 'Off'}
+              {packet.heading === null ? 'Unknown' : `${packet.heading}°`}
             </Metadata>
             <Metadata label="Remote peer">
               <span className="font-mono">{packet.peer}</span>

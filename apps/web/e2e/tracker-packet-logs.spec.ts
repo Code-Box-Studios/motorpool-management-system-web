@@ -158,6 +158,7 @@ test('packet inspector preserves binary bytes, labels invalid fixes, and returns
   const dialog = page.getByRole('dialog', { name: 'Packet details' });
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText('Invalid fix');
+  await expect(dialog).not.toContainText(/ignition/i);
   await expect(dialog).toContainText('95.000000, 200.000000');
   await expect(dialog).toContainText(packet.connectionId);
   await expect(dialog).toContainText(packet.peer);

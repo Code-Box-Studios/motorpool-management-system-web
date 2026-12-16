@@ -1,6 +1,6 @@
 import ListToolbar from '@/components/shared/list-toolbar';
 import { matchesSearch } from '@mms/shared';
-import { jobOrderSummary } from '@/lib/job-order-summary';
+import { jobOrderSummary, mechanicNames } from '@/lib/job-order-summary';
 import ListSearchInput from '@/components/shared/list-search-input';
 import TableFilters from '@/components/shared/table-filters';
 import { useListControls } from '@/hooks/use-list-controls';
@@ -171,7 +171,7 @@ export default function ApprovalQueue({
         order.vehicles?.make,
         order.vehicles?.model,
         order.vehicles?.license_plate,
-        getDriverName(order.assigned_mechanic)
+        mechanicNames(order) || getDriverName(order.assigned_mechanic)
       ])
   );
 
@@ -369,9 +369,10 @@ export default function ApprovalQueue({
                         )}
                       </h3>
                       <p className="text-slate mt-1.5 text-sm leading-relaxed">
-                        Mechanic{' '}
+                        {order.mechanics.length > 1 ? 'Mechanics' : 'Mechanic'}{' '}
                         <strong className="text-foreground font-semibold">
-                          {getDriverName(order.assigned_mechanic)}
+                          {mechanicNames(order) ||
+                            getDriverName(order.assigned_mechanic)}
                         </strong>
                         {order.target_date && (
                           <>

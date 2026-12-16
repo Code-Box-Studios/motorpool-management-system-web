@@ -478,7 +478,7 @@ export default function FleetTracking() {
                 </Button>
               </div>
               {selected.point && (
-                <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
                   <div>
                     <dt className="text-muted-foreground text-[11px]">
                       {selected.fresh
@@ -489,17 +489,6 @@ export default function FleetTracking() {
                       {selected.point.speed === null
                         ? 'Unknown'
                         : `${Math.round(selected.point.speed)} km/h`}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-muted-foreground text-[11px]">
-                      Reported ignition
-                    </dt>
-                    <dd className="mt-1 font-medium">
-                      {selected.point.engine_status === 'on' ||
-                      selected.point.engine_status === 'off'
-                        ? selected.point.engine_status.toUpperCase()
-                        : 'Unknown'}
                     </dd>
                   </div>
                   <div>

@@ -17,6 +17,7 @@ import { Route as AuthenticatedTrackerLogsRouteImport } from './routes/_authenti
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedOrganizationRouteImport } from './routes/_authenticated/organization'
+import { Route as AuthenticatedGpsViolationsRouteImport } from './routes/_authenticated/gps-violations'
 import { Route as AuthenticatedGpsMapRouteImport } from './routes/_authenticated/gps-map'
 import { Route as AuthenticatedDocsRouteImport } from './routes/_authenticated/docs'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -83,6 +84,12 @@ const AuthenticatedOrganizationRoute =
   AuthenticatedOrganizationRouteImport.update({
     id: '/organization',
     path: '/organization',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedGpsViolationsRoute =
+  AuthenticatedGpsViolationsRouteImport.update({
+    id: '/gps-violations',
+    path: '/gps-violations',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedGpsMapRoute = AuthenticatedGpsMapRouteImport.update({
@@ -247,6 +254,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/docs': typeof AuthenticatedDocsRoute
   '/gps-map': typeof AuthenticatedGpsMapRoute
+  '/gps-violations': typeof AuthenticatedGpsViolationsRoute
   '/organization': typeof AuthenticatedOrganizationRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/reports': typeof AuthenticatedReportsRoute
@@ -282,6 +290,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/docs': typeof AuthenticatedDocsRoute
   '/gps-map': typeof AuthenticatedGpsMapRoute
+  '/gps-violations': typeof AuthenticatedGpsViolationsRoute
   '/organization': typeof AuthenticatedOrganizationRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/reports': typeof AuthenticatedReportsRoute
@@ -320,6 +329,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/docs': typeof AuthenticatedDocsRoute
   '/_authenticated/gps-map': typeof AuthenticatedGpsMapRoute
+  '/_authenticated/gps-violations': typeof AuthenticatedGpsViolationsRoute
   '/_authenticated/organization': typeof AuthenticatedOrganizationRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
@@ -357,6 +367,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/docs'
     | '/gps-map'
+    | '/gps-violations'
     | '/organization'
     | '/profile'
     | '/reports'
@@ -392,6 +403,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/docs'
     | '/gps-map'
+    | '/gps-violations'
     | '/organization'
     | '/profile'
     | '/reports'
@@ -429,6 +441,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/docs'
     | '/_authenticated/gps-map'
+    | '/_authenticated/gps-violations'
     | '/_authenticated/organization'
     | '/_authenticated/profile'
     | '/_authenticated/reports'
@@ -522,6 +535,13 @@ declare module '@tanstack/react-router' {
       path: '/organization'
       fullPath: '/organization'
       preLoaderRoute: typeof AuthenticatedOrganizationRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/gps-violations': {
+      id: '/_authenticated/gps-violations'
+      path: '/gps-violations'
+      fullPath: '/gps-violations'
+      preLoaderRoute: typeof AuthenticatedGpsViolationsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/gps-map': {
@@ -720,6 +740,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDocsRoute: typeof AuthenticatedDocsRoute
   AuthenticatedGpsMapRoute: typeof AuthenticatedGpsMapRoute
+  AuthenticatedGpsViolationsRoute: typeof AuthenticatedGpsViolationsRoute
   AuthenticatedOrganizationRoute: typeof AuthenticatedOrganizationRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
@@ -754,6 +775,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDocsRoute: AuthenticatedDocsRoute,
   AuthenticatedGpsMapRoute: AuthenticatedGpsMapRoute,
+  AuthenticatedGpsViolationsRoute: AuthenticatedGpsViolationsRoute,
   AuthenticatedOrganizationRoute: AuthenticatedOrganizationRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,

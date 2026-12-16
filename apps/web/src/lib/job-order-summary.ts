@@ -11,3 +11,10 @@ export function jobOrderSummary(order: {
     incidentDetails: order.incident_details
   });
 }
+
+/** Everyone on a repair, for one line of text. Empty when nobody is assigned. */
+export function mechanicNames(order: {
+  mechanics?: { full_name: string }[];
+}): string {
+  return order.mechanics?.map((m) => m.full_name).join(', ') ?? '';
+}

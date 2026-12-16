@@ -145,3 +145,24 @@ export const LIVE_TRIP_STATUSES = [
   'approved',
   'in_progress'
 ] as const;
+
+// What a vehicle's GPS reports are checked for. See gps/violations.ts in the API.
+export const GPS_VIOLATION_TYPE = {
+  UNLOGGED_MOVEMENT: 'unlogged_movement',
+  OUTSIDE_SCHEDULE: 'outside_schedule',
+  SPEEDING: 'speeding'
+} as const;
+export type GpsViolationTypeValue =
+  (typeof GPS_VIOLATION_TYPE)[keyof typeof GPS_VIOLATION_TYPE];
+
+export const GPS_VIOLATION_LABELS: Record<GpsViolationTypeValue, string> = {
+  unlogged_movement: 'No trip ticket',
+  outside_schedule: 'Outside trip schedule',
+  speeding: 'Over speed limit'
+};
+
+// km/h. Davao City means inside its administrative boundary.
+export const SPEED_LIMITS = { insideDavao: 60, outsideDavao: 80 } as const;
+
+// How long before its trip starts, and after it ends, a vehicle may still move.
+export const TRIP_ALLOWANCE_MINUTES = 60;

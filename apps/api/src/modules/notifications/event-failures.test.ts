@@ -187,7 +187,7 @@ describe('best-effort notification preparation', () => {
     [
       'mechanic assignment',
       'evp_operations',
-      (s) => events.jobOrderNoted(s.order, s.actor, s.driver.id)
+      (s) => events.jobOrderNoted(s.order, s.actor)
     ],
     [
       'repair approval',

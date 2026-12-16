@@ -49,3 +49,11 @@ gpsRouter.get(
   requireRole(...ANALYTICS_ROLES),
   controller.history
 );
+
+// Names the driver behind each breach, so this one is for the admin alone.
+gpsRouter.get(
+  '/violations',
+  requireAuth,
+  requireRole(USER_ROLES.admin),
+  controller.violations
+);

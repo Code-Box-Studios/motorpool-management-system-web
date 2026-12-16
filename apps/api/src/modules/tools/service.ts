@@ -18,18 +18,23 @@ import {
   findToolById,
   listTools
 } from './repository.js';
-import { syncBorrow } from './borrows.js';
+import { sameBorrower, syncBorrow, toBorrower } from './borrows.js';
 
 export async function list(query: ToolsListQuery) {
-  const orderBy = toOrderBy<Prisma.ToolOrderByWithRelationInput>(
+  const orderBy = toOrderBy<
+    Prisma.ToolOrderByWithRelationInput | Prisma.ToolOrderByWithRelationInput[]
+  >(
     query.sortBy,
     query.sortOrder,
     {
       name: (order) => ({ name: order }),
       status: (order) => ({ status: order }),
-      // "Signed out to" shows the borrowing driver's name, so sort through the
-      // to-one relation rather than by the raw foreign key.
-      borrowedBy: (order) => ({ borrowedBy: { fullName: order } }),
+      // "Signed out to" shows the borrower's name, so sort drivers through the
+      // to-one relation rather than by the raw foreign key, then students.
+      borrowedBy: (order) => [
+        { borrowedBy: { fullName: order } },
+        { borrowedByStudent: { sort: order, nulls: 'last' } }
+      ],
       estimatedReturnDate: (order) => ({ estimatedReturnDate: order }),
       description: (order) => ({ description: order })
     },
@@ -47,17 +52,33 @@ export async function getById(id: string) {
   return tool;
 }
 
+// A tool is with one person. Both named at once is a mistake to report, not one
+// to settle by quietly picking a winner.
+function assertSingleBorrower(body: UpdateToolBody): void {
+  if (body.borrowedById && body.borrowedByStudent) {
+    throw new AppError(
+      400,
+      'MULTIPLE_BORROWERS',
+      'Choose either a driver or a student as the borrower'
+    );
+  }
+}
+
 export async function create(body: CreateToolBody, imagePath: string | null) {
+  assertSingleBorrower(body);
   return prisma.$transaction(async (tx) => {
     const tool = await tx.tool.create({ data: { ...body, image: imagePath } });
     // The contract allows a tool to be born already borrowed, so create needs
     // the same treatment as update. `prev` is null here and the row was just
     // written from the body, so there is nothing stale to echo (round-2 A1's
     // problem cannot arise on create) -- left as-is per the round-2 finding.
-    await syncBorrow(tx, tool.id, null, tool.borrowedById, {
-      borrowedAt: tool.borrowedDate,
-      dueAt: tool.estimatedReturnDate
-    });
+    await syncBorrow(
+      tx,
+      tool.id,
+      null,
+      toBorrower(tool.borrowedById, tool.borrowedByStudent),
+      { borrowedAt: tool.borrowedDate, dueAt: tool.estimatedReturnDate }
+    );
     return tool;
   });
 }
@@ -66,6 +87,7 @@ export async function create(body: CreateToolBody, imagePath: string | null) {
 // transaction (round-1 review F4 -- see below).
 type LockedTool = {
   borrowed_by: string | null;
+  borrowed_by_student: string | null;
   borrowed_date: Date | null;
   estimated_return_date: Date | null;
 };
@@ -86,6 +108,7 @@ export async function update(
   body: UpdateToolBody,
   newImagePath: string | null
 ) {
+  assertSingleBorrower(body);
   const existing = await findToolById(id);
   if (!existing) throw new AppError(404, 'NOT_FOUND', 'Tool not found');
   const { removeImage, ...rest } = body;
@@ -101,7 +124,8 @@ export async function update(
     // other edits. Moving the read onto `tx` without FOR UPDATE does NOT
     // close this window; only the lock does.
     const locked = await tx.$queryRaw<LockedTool[]>`
-      SELECT borrowed_by, borrowed_date, estimated_return_date
+      SELECT borrowed_by, borrowed_by_student, borrowed_date,
+        estimated_return_date
       FROM tools WHERE id = ${id}::uuid FOR UPDATE
     `;
     const lockedTool = locked[0];
@@ -110,8 +134,24 @@ export async function update(
     // Three-valued multipart convention: absent = leave, null = clear, value =
     // set. Reading `undefined` as "clear" would close an open borrow every
     // time somebody renamed a tool.
-    const prev = lockedTool.borrowed_by;
-    const next = body.borrowedById === undefined ? prev : body.borrowedById;
+    //
+    // Naming one kind of borrower clears the other, so a caller handing a tool
+    // from a driver to a student need not know to clear the driver as well.
+    const prev = toBorrower(
+      lockedTool.borrowed_by,
+      lockedTool.borrowed_by_student
+    );
+    const nextDriverId = body.borrowedByStudent
+      ? null
+      : body.borrowedById === undefined
+        ? lockedTool.borrowed_by
+        : body.borrowedById;
+    const nextStudent = body.borrowedById
+      ? null
+      : body.borrowedByStudent === undefined
+        ? lockedTool.borrowed_by_student
+        : body.borrowedByStudent;
+    const next = toBorrower(nextDriverId, nextStudent);
 
     // ---- round-2 Section A: replace the date derivation entirely ----
     //
@@ -142,7 +182,7 @@ export async function update(
       estimatedReturnDate?: Date | null;
     } = {};
 
-    if (prev !== next && next !== null) {
+    if (!sameBorrower(prev, next) && next !== null) {
       // round-3 review A: a date identical to what the tool row already
       // held is the form echoing DEAD state, not intent about THIS borrow
       // -- true whether the previous holder just handed it over, returned
@@ -191,6 +231,8 @@ export async function update(
       where: { id },
       data: {
         ...rest,
+        borrowedById: nextDriverId,
+        borrowedByStudent: nextStudent,
         ...(image !== undefined ? { image } : {}),
         ...toolDateOverride
       }

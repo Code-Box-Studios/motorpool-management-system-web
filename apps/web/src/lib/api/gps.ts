@@ -1,4 +1,5 @@
 // src/lib/api/gps.ts
+import type { GpsViolationRow } from '@mms/shared';
 import { api, apiRequest } from './client.js';
 
 // FE-facing shape (mirrors the pre-cutover Supabase gps type so
@@ -188,4 +189,21 @@ export async function getGpsRouteHistory(
     ),
     count
   };
+}
+
+// One page of violations, newest first unless a sort is given. Admin only.
+export async function getGpsViolations(
+  page: number,
+  limit: number,
+  sort?: { sortBy: string; sortOrder: 'asc' | 'desc' },
+  search?: string,
+  filters?: Record<string, string>
+): Promise<{ data: GpsViolationRow[]; count: number }> {
+  return api.get('/gps/violations', {
+    ...filters,
+    page,
+    limit,
+    search,
+    ...(sort ?? {})
+  });
 }

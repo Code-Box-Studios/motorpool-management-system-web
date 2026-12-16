@@ -12,13 +12,6 @@ import {
   AlertDialogTrigger,
   AlertDialogCancel
 } from '@/components/ui/alert-dialog';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select';
 import { MultiSelect } from '@/components/ui/multi-select';
 import { useAllSpareParts } from '@/lib/query/spare-parts';
 
@@ -32,7 +25,7 @@ interface NoteJobOrderModalProps {
 // Body shape for `useNoteJobOrder` (POST /job-orders/:id/note) — spare parts
 // are now `{sparePartId, quantity}` pairs instead of the old ids-only array.
 export interface NoteJobOrderData {
-  assignedMechanicId: string;
+  assignedMechanicIds: string[];
   dateOfRequest: string;
   targetDate: string;
   spareParts: { sparePartId: string; quantity: number }[];
@@ -43,7 +36,7 @@ export interface NoteJobOrderData {
 interface NoteJobOrderFormState {
   dateOfRequest: string;
   targetDate: string;
-  assignedMechanicId: string;
+  assignedMechanicIds: string[];
   selectedSpareParts: string[];
   quantities: Record<string, number>;
 }
@@ -53,7 +46,7 @@ function buildInitialState(initialParts: string[]): NoteJobOrderFormState {
   return {
     dateOfRequest: '',
     targetDate: '',
-    assignedMechanicId: '',
+    assignedMechanicIds: [],
     selectedSpareParts: initialParts,
     quantities: Object.fromEntries(initialParts.map((id) => [id, 1]))
   };
@@ -76,7 +69,7 @@ export function NoteJobOrderModal({
   const [errors, setErrors] = useState<
     Partial<
       Record<
-        'dateOfRequest' | 'targetDate' | 'assignedMechanicId' | 'spareParts',
+        'dateOfRequest' | 'targetDate' | 'assignedMechanicIds' | 'spareParts',
         string
       >
     >
@@ -91,8 +84,8 @@ export function NoteJobOrderModal({
     if (!formData.targetDate) {
       newErrors.targetDate = 'Target Date of Repair is required';
     }
-    if (!formData.assignedMechanicId) {
-      newErrors.assignedMechanicId = 'Assigned Mechanic is required';
+    if (formData.assignedMechanicIds.length === 0) {
+      newErrors.assignedMechanicIds = 'Assign at least one mechanic';
     }
 
     // Noting the job issues the parts, so a shortage is a hard stop. The server
@@ -119,7 +112,7 @@ export function NoteJobOrderModal({
     setIsSubmitting(true);
     try {
       await onSubmit({
-        assignedMechanicId: formData.assignedMechanicId,
+        assignedMechanicIds: formData.assignedMechanicIds,
         dateOfRequest: formData.dateOfRequest,
         targetDate: formData.targetDate,
         spareParts: formData.selectedSpareParts.map((sparePartId) => ({
@@ -180,8 +173,8 @@ export function NoteJobOrderModal({
         <AlertDialogHeader>
           <AlertDialogTitle>Note Job Order</AlertDialogTitle>
           <AlertDialogDescription>
-            Fill in the required details to note this job order and assign a
-            mechanic.
+            Fill in the required details to note this job order and assign one
+            or more mechanics.
           </AlertDialogDescription>
         </AlertDialogHeader>
 
@@ -228,33 +221,33 @@ export function NoteJobOrderModal({
             )}
           </Field>
 
-          {/* Assigned Mechanic */}
+          {/* Assigned Mechanics */}
           <Field
-            data-invalid={!!errors.assignedMechanicId}
+            data-invalid={!!errors.assignedMechanicIds}
             className="sm:col-span-2"
           >
-            <FieldLabel htmlFor="assigned_mechanic">
-              Assigned Mechanic *
+            <FieldLabel htmlFor="assigned_mechanics">
+              Assigned Mechanics *
             </FieldLabel>
-            <Select
-              onValueChange={(value) =>
-                setFormData({ ...formData, assignedMechanicId: value })
+            <MultiSelect
+              id="assigned_mechanics"
+              aria-label="Assigned Mechanics"
+              aria-invalid={!!errors.assignedMechanicIds}
+              disabled={isBusy}
+              options={
+                drivers?.map((driver) => ({
+                  value: driver.id,
+                  label: driver.full_name
+                })) || []
               }
-              value={formData.assignedMechanicId}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select mechanic" />
-              </SelectTrigger>
-              <SelectContent>
-                {drivers?.map((driver) => (
-                  <SelectItem key={driver.id} value={driver.id}>
-                    {driver.full_name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {errors.assignedMechanicId && (
-              <FieldError errors={[{ message: errors.assignedMechanicId }]} />
+              selected={formData.assignedMechanicIds}
+              onChange={(assignedMechanicIds) =>
+                setFormData({ ...formData, assignedMechanicIds })
+              }
+              placeholder="Select one or more mechanics..."
+            />
+            {errors.assignedMechanicIds && (
+              <FieldError errors={[{ message: errors.assignedMechanicIds }]} />
             )}
           </Field>
 
@@ -262,6 +255,8 @@ export function NoteJobOrderModal({
           <Field className="sm:col-span-2">
             <FieldLabel htmlFor="spare_parts_used">Spare Parts Used</FieldLabel>
             <MultiSelect
+              id="spare_parts_used"
+              aria-label="Spare Parts Used"
               disabled={isBusy}
               options={
                 // The shelf count rides in the label. Noting more of a part than

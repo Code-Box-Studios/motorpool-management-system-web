@@ -34,6 +34,13 @@ import {
 import { useBreadcrumbLabel } from '@/hooks/use-breadcrumb';
 import { useUserRole } from '@/hooks/use-user-role';
 import { useToolUpdateForm, type UpdateToolFormData } from './actions';
+import {
+  borrowerFields,
+  borrowerName,
+  RETURN_TOOL_VALUE,
+  STUDENT_BORROWER_VALUE
+} from '../borrower';
+import BorrowerField from '../borrower-field';
 import { useTool } from '@/lib/query/tools';
 import { useUpdateTool, useDeleteTool } from '@/lib/mutation/tools';
 import { useAllDrivers } from '@/lib/query/drivers';
@@ -67,16 +74,6 @@ const formatDateTime = (value?: string | null) => {
     minute: '2-digit'
   });
 };
-
-// A Radix Select cannot be deselected, and there is no separate Return
-// button anywhere in this form — so a tool sitting in the shelf state
-// (`borrowed_by` cleared to '') is otherwise unreachable once a driver has
-// been picked. This sentinel gives the select an explicit "give it back"
-// item; it is mapped to '' (the contract's real "clear" value) in the
-// submit handler below, rather than on the item itself, since Radix refuses
-// an empty-string item value and this way the item stays shown as selected
-// once chosen instead of reverting to the placeholder.
-const RETURN_TOOL_VALUE = '__return_tool__';
 
 const ToolsInner = ({ toolId }: { toolId: string }) => {
   const {
@@ -120,7 +117,10 @@ const ToolsInner = ({ toolId }: { toolId: string }) => {
         name: tool.name,
         description: tool.description || '',
         status: tool.status || 'available',
-        borrowed_by: tool.borrowed_by || '',
+        borrowed_by: tool.borrowed_by_student
+          ? STUDENT_BORROWER_VALUE
+          : tool.borrowed_by || '',
+        borrowed_by_student: tool.borrowed_by_student || '',
         borrowed_date: tool.borrowed_date || '',
         estimated_return_date: tool.estimated_return_date || ''
       });
@@ -144,13 +144,7 @@ const ToolsInner = ({ toolId }: { toolId: string }) => {
           id: tool.id,
           updates: {
             ...updates,
-            // The sentinel is a UI-only concept — only the API's real
-            // three-valued convention (absent/leave, '' -> null/clear,
-            // value/set) travels over the wire.
-            borrowed_by:
-              updates.borrowed_by === RETURN_TOOL_VALUE
-                ? ''
-                : updates.borrowed_by
+            ...borrowerFields(updates)
           },
           file: newImage,
           removeImage
@@ -198,13 +192,12 @@ const ToolsInner = ({ toolId }: { toolId: string }) => {
   if (recordLoading || driversLoading || !tool) return <Loading />;
 
   const status = tool.status || 'available';
-  const borrowedByName = drivers?.find(
-    (d) => d.id === tool.borrowed_by
-  )?.full_name;
+  const borrowedByName = borrowerName(tool, drivers);
   // Borrow state lives on the tool row itself (no borrow-request entity): a tool
   // is out when any of those columns is set, and returning it clears them.
   const isBorrowed = Boolean(
     tool.borrowed_by ||
+      tool.borrowed_by_student ||
       tool.borrowed_date ||
       tool.estimated_return_date ||
       status === TOOL_STATUS.BORROWED
@@ -365,68 +358,35 @@ const ToolsInner = ({ toolId }: { toolId: string }) => {
             >
               <div className="flex flex-col gap-5">
                 <FormRow>
-                  <Controller
-                    name="borrowed_by"
+                  <BorrowerField
                     control={form.control}
-                    render={({ field, fieldState }) => (
-                      <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor="borrowed_by">
-                          Borrowed By
-                        </FieldLabel>
-                        <Select
-                          onValueChange={(value) => {
-                            field.onChange(value);
-                            if (value === RETURN_TOOL_VALUE) {
-                              form.setValue('borrowed_date', '', {
-                                shouldDirty: true
-                              });
-                              form.setValue('estimated_return_date', '', {
-                                shouldDirty: true
-                              });
-                              // A normal return releases a borrowed tool. A
-                              // condition already chosen by the admin stays.
-                              if (
-                                form.getValues('status') ===
-                                TOOL_STATUS.BORROWED
-                              ) {
-                                form.setValue('status', TOOL_STATUS.AVAILABLE, {
-                                  shouldDirty: true,
-                                  shouldValidate: true
-                                });
-                              }
-                            }
-                          }}
-                          value={field.value}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select a driver" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value={RETURN_TOOL_VALUE}>
-                              None (returned)
-                            </SelectItem>
-                            {drivers?.map((driver) => (
-                              <SelectItem key={driver.id} value={driver.id}>
-                                {driver.full_name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        {isReturning && (
-                          <p
-                            className="text-muted-foreground text-sm"
-                            role="status"
-                          >
-                            Returned as {resolveStatus(selectedStatus).label}.
-                            Change Status if the tool needs maintenance or is
-                            out of service.
-                          </p>
-                        )}
-                        {fieldState.invalid && (
-                          <FieldError errors={[fieldState.error]} />
-                        )}
-                      </Field>
-                    )}
+                    drivers={drivers}
+                    onReturn={() => {
+                      form.setValue('borrowed_date', '', {
+                        shouldDirty: true
+                      });
+                      form.setValue('estimated_return_date', '', {
+                        shouldDirty: true
+                      });
+                      // A normal return releases a borrowed tool. A condition
+                      // already chosen by the admin stays.
+                      if (form.getValues('status') === TOOL_STATUS.BORROWED) {
+                        form.setValue('status', TOOL_STATUS.AVAILABLE, {
+                          shouldDirty: true,
+                          shouldValidate: true
+                        });
+                      }
+                    }}
+                    returnNote={
+                      <p
+                        className="text-muted-foreground text-sm"
+                        role="status"
+                      >
+                        Returned as {resolveStatus(selectedStatus).label}.
+                        Change Status if the tool needs maintenance or is out of
+                        service.
+                      </p>
+                    }
                   />
                   <Controller
                     name="borrowed_date"

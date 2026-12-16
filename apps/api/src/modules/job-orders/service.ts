@@ -29,7 +29,11 @@ async function scopeFor(
   if (actor.role === 'admin' || actor.role === 'evp_operations') return {};
   const driver = await findDriverByUserId(actor.id);
   const or: Prisma.JobOrderWhereInput[] = [{ requestedById: actor.id }];
-  if (driver) or.push({ assignedMechanicId: driver.id });
+  if (driver)
+    or.push(
+      { assignedMechanicId: driver.id },
+      { mechanics: { some: { driverId: driver.id } } }
+    );
   return { OR: or };
 }
 
@@ -66,6 +70,7 @@ export async function list(
       orderNo: (order) => ({ orderNo: order }),
       status: (order) => ({ status: order }),
       // Vehicle and mechanic are to-one relations — sort by their display name.
+      // A repair with several mechanics sorts by the first one picked.
       vehicle: (order) => ({ vehicle: { make: order } }),
       incidentDate: (order) => ({ incidentDate: order }),
       assignedMechanic: (order) => ({ assignedMechanic: { fullName: order } }),
@@ -84,7 +89,9 @@ export async function getById(id: string, actor: AuthenticatedUser) {
     const driver = await findDriverByUserId(actor.id);
     const mine =
       order.requestedById === actor.id ||
-      (driver !== null && order.assignedMechanicId === driver.id);
+      (driver !== null &&
+        (order.assignedMechanicId === driver.id ||
+          order.mechanics.some((m) => m.driver.id === driver.id)));
     if (!mine) throw new AppError(404, 'NOT_FOUND', 'Job order not found'); // not-found masking
   }
   return order;

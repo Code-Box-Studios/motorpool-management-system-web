@@ -3,6 +3,7 @@ import {
   getLatestGpsData,
   getGpsDataByVehicle,
   getGpsRouteHistory,
+  getGpsViolations,
   type GpsRouteRange
 } from '@/lib/api/gps';
 
@@ -38,4 +39,18 @@ export const useGpsRouteHistory = (range: GpsRouteRange) =>
     enabled: !!range.vehicleId,
     staleTime: 60_000,
     retry: false
+  });
+
+// Violations are found as positions arrive, so an open list keeps itself current.
+export const useGpsViolations = (
+  page: number,
+  limit: number,
+  sort?: { sortBy: string; sortOrder: 'asc' | 'desc' },
+  search?: string,
+  filters?: Record<string, string>
+) =>
+  useQuery({
+    queryKey: ['gps-violations', page, limit, sort, search, filters],
+    queryFn: () => getGpsViolations(page, limit, sort, search, filters),
+    refetchInterval: 30_000
   });

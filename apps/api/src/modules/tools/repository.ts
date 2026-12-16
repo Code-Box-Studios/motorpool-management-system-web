@@ -9,7 +9,9 @@ export function findToolById(id: string) {
 
 export async function listTools(
   skipTake: SkipTake,
-  orderBy: Prisma.ToolOrderByWithRelationInput = { updatedAt: 'desc' },
+  orderBy:
+    | Prisma.ToolOrderByWithRelationInput
+    | Prisma.ToolOrderByWithRelationInput[] = { updatedAt: 'desc' },
   searchWhere: Prisma.ToolWhereInput = {}
 ) {
   const where = searchWhere;

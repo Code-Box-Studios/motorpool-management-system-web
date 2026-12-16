@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Crosshair, History, RotateCcw } from 'lucide-react';
-import VehicleMap from '@/components/shared/vehicle-map';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useGpsRouteHistory } from '@/lib/query/gps';
 import { gpsPositionTime, hasGpsPosition } from '@/lib/utils/gps-tracking';
+import RoutePlayback from './route-playback';
 
 function localDateTime(time: number): string {
   const date = new Date(time);
@@ -14,17 +14,23 @@ function localDateTime(time: number): string {
 
 export default function RouteHistory({
   vehicleId,
+  initialRange,
   mapHeight,
   fullscreen
 }: {
   vehicleId: string;
+  /** Opens on this period instead of the last hour. */
+  initialRange?: { from: string; to: string };
   mapHeight: string;
   fullscreen: boolean;
 }) {
-  const [range, setRange] = useState(() => ({
-    from: new Date(Date.now() - 3600_000).toISOString(),
-    to: new Date().toISOString()
-  }));
+  const [range, setRange] = useState(
+    () =>
+      initialRange ?? {
+        from: new Date(Date.now() - 3600_000).toISOString(),
+        to: new Date().toISOString()
+      }
+  );
   const [from, setFrom] = useState(() => localDateTime(Date.parse(range.from)));
   const [to, setTo] = useState(() => localDateTime(Date.parse(range.to)));
   const [error, setError] = useState('');
@@ -163,17 +169,14 @@ export default function RouteHistory({
               Fit route
             </Button>
           </div>
-          <div
-            className={fullscreen ? 'min-h-64 flex-1 [&>div]:max-h-none' : ''}
-          >
-            <VehicleMap
-              gpsData={[]}
-              routePoints={route.data!.points}
-              routeKey={`${vehicleId}:${range.from}:${range.to}`}
-              fitRequest={fitRequest}
-              height={mapHeight}
-            />
-          </div>
+          <RoutePlayback
+            key={`${vehicleId}:${range.from}:${range.to}`}
+            points={route.data!.points}
+            routeKey={`${vehicleId}:${range.from}:${range.to}`}
+            fitRequest={fitRequest}
+            mapHeight={mapHeight}
+            fullscreen={fullscreen}
+          />
           <div className="text-muted-foreground flex flex-wrap justify-between gap-3 border-t px-4 py-3 text-xs">
             <span>
               <strong className="text-foreground">Route start</strong> ·{' '}
@@ -185,8 +188,8 @@ export default function RouteHistory({
             </span>
           </div>
           <p className="text-muted-foreground border-t px-4 py-2 text-[11px]">
-            Lines connect recorded positions. Missing intervals appear as gaps.
-            Latest vehicle telemetry remains above.
+            Lines connect recorded positions. Missing intervals appear as gaps,
+            and playback skips them. Latest vehicle telemetry remains above.
           </p>
         </>
       )}

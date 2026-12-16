@@ -113,6 +113,8 @@ interface VehicleMapProps {
   trackerConnections?: Record<string, 'online' | 'offline' | 'unknown'>;
   routePoints?: GpsDataRow[];
   routeKey?: string;
+  /** Extra Leaflet layers, drawn above the route. */
+  children?: React.ReactNode;
 }
 
 // `height` is a fixed pixel value, which a phone in landscape (~375px of
@@ -246,7 +248,8 @@ export function VehicleMap({
   dashboardPresentation = false,
   trackerConnections,
   routePoints,
-  routeKey
+  routeKey,
+  children
 }: VehicleMapProps) {
   const markerRefs = useRef<Record<string, LeafletMarker | null>>({});
   const validRoute = useMemo(
@@ -400,6 +403,7 @@ export function VehicleMap({
             </CircleMarker>
           </>
         ) : null}
+        {children}
 
         {validGpsData.map((data) => {
           const vehicle = data.vehicles!;
@@ -487,29 +491,6 @@ export function VehicleMap({
                       {data.speed !== null
                         ? `${Math.round(data.speed)} km/h`
                         : 'Unknown'}
-                    </p>
-                    <p style={{ margin: '4px 0' }}>
-                      <strong>
-                        {fresh
-                          ? 'Reported ignition:'
-                          : 'Last reported ignition:'}
-                      </strong>{' '}
-                      <span
-                        style={{
-                          color:
-                            data.engine_status === 'on'
-                              ? 'green'
-                              : data.engine_status === 'off'
-                                ? '#555'
-                                : '#666',
-                          fontWeight: 'bold'
-                        }}
-                      >
-                        {data.engine_status === 'on' ||
-                        data.engine_status === 'off'
-                          ? data.engine_status.toUpperCase()
-                          : 'Unknown'}
-                      </span>
                     </p>
                     <p style={{ margin: '4px 0' }}>
                       <strong>

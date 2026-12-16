@@ -8,6 +8,7 @@ const ids = {
   vehicle: '82000000-0000-4000-8000-000000000003',
   branch: '82000000-0000-4000-8000-000000000004',
   mechanic: '82000000-0000-4000-8000-000000000005',
+  secondMechanic: '82000000-0000-4000-8000-000000000015',
   part: '82000000-0000-4000-8000-000000000006',
   secondPart: '82000000-0000-4000-8000-000000000007'
 };
@@ -64,6 +65,12 @@ const mechanic = {
   photo: null,
   createdAt: revision,
   updatedAt: revision
+};
+const secondMechanic = {
+  ...mechanic,
+  id: ids.secondMechanic,
+  email: 'second-mechanic@example.test',
+  fullName: 'Fixture Second'
 };
 const parts = [
   { id: ids.part, name: 'Fixture Coolant', quantity: 10 },
@@ -179,7 +186,8 @@ async function fixtures(page: Page, transition: Transition) {
         ],
         count: 1
       });
-    if (path === '/api/drivers') return send({ data: [mechanic], count: 1 });
+    if (path === '/api/drivers')
+      return send({ data: [mechanic, secondMechanic], count: 2 });
     if (path === '/api/vehicles') return send({ data: [vehicle], count: 1 });
     if (path === '/api/spare-parts') return send({ data: parts, count: 2 });
     if (path === '/api/users') return send({ data: [actor], count: 1 });
@@ -220,10 +228,16 @@ async function open(page: Page, entry: Entry, transition: Transition) {
 async function fillNote(page: Page, dialog: Locator) {
   await dialog.locator('#date_of_request').fill('2026-11-12T10:15');
   await dialog.locator('#target_date').fill('2026-11-20T16:30');
-  await dialog.getByRole('combobox').click();
-  await page
-    .getByRole('option', { name: 'Fixture Mechanic', exact: true })
-    .click();
+  const mechanics = dialog.getByRole('combobox', {
+    name: 'Assigned Mechanics'
+  });
+  await mechanics.press('Enter');
+  for (const name of ['Fixture Mechanic', 'Fixture Second'])
+    await dialog.getByRole('option', { name, exact: true }).click();
+  // Escape closes the list and leaves the half-filled dialog open.
+  await page.keyboard.press('Escape');
+  await expect(dialog.getByRole('listbox')).toHaveCount(0);
+  await expect(dialog).toBeVisible();
   await dialog.getByText('Select spare parts...', { exact: true }).click();
   await dialog
     .locator('div.cursor-pointer')
@@ -243,7 +257,9 @@ async function assertNote(dialog: Locator) {
     '2026-11-12T10:15'
   );
   await expect(dialog.locator('#target_date')).toHaveValue('2026-11-20T16:30');
-  await expect(dialog.getByRole('combobox')).toHaveText('Fixture Mechanic');
+  await expect(
+    dialog.getByRole('combobox', { name: 'Assigned Mechanics' })
+  ).toHaveText(/Fixture Mechanic.*Fixture Second/);
   await expect(dialog.locator('input[type="number"]').nth(0)).toHaveValue('2');
   await expect(dialog.locator('input[type="number"]').nth(1)).toHaveValue('3');
 }
@@ -358,7 +374,7 @@ for (const entry of ['list', 'detail'] as const) {
         const expected =
           transition === 'note'
             ? {
-                assignedMechanicId: ids.mechanic,
+                assignedMechanicIds: [ids.mechanic, ids.secondMechanic],
                 dateOfRequest: '2026-11-12T02:15:00.000Z',
                 targetDate: '2026-11-20T08:30:00.000Z',
                 spareParts: [
@@ -418,9 +434,9 @@ for (const entry of ['list', 'detail'] as const) {
       if (transition === 'note') {
         await expect(dialog.locator('#date_of_request')).toHaveValue('');
         await expect(dialog.locator('#target_date')).toHaveValue('');
-        await expect(dialog.getByRole('combobox')).toHaveText(
-          'Select mechanic'
-        );
+        await expect(
+          dialog.getByRole('combobox', { name: 'Assigned Mechanics' })
+        ).toHaveText('Select one or more mechanics...');
         await expect(dialog.locator('input[type="number"]')).toHaveCount(0);
       } else {
         await expect(dialog.locator('#actual_date_of_release')).toHaveValue(

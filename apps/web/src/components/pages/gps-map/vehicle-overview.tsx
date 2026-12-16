@@ -1,4 +1,4 @@
-import { Clock3, Gauge, KeyRound, MapPin, Radio } from 'lucide-react';
+import { Clock3, Gauge, MapPin, Radio } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import {
@@ -23,10 +23,6 @@ export default function VehicleOverview({
   const point = vehicle.point;
   const positionTime = point ? gpsPositionTime(point) : undefined;
   const fresh = isRecentReport(positionTime, now);
-  const ignition =
-    point?.engine_status === 'on' || point?.engine_status === 'off'
-      ? point.engine_status.toUpperCase()
-      : 'Unknown';
   const stats = [
     {
       label: 'Position',
@@ -48,11 +44,6 @@ export default function VehicleOverview({
         point?.speed !== null && point?.speed !== undefined
           ? `${Math.round(point.speed)} km/h`
           : 'Unknown'
-    },
-    {
-      label: fresh ? 'Reported ignition' : 'Last reported ignition',
-      icon: KeyRound,
-      value: ignition
     },
     {
       label: 'Tracker connection',
@@ -117,7 +108,7 @@ export default function VehicleOverview({
                 : 'Last known position'}
         </span>
       </div>
-      <dl className="grid grid-cols-2 gap-y-4 px-4 py-4 sm:grid-cols-3 sm:px-5 xl:grid-cols-5">
+      <dl className="grid grid-cols-2 gap-y-4 px-4 py-4 sm:px-5 lg:grid-cols-4">
         {stats.map((stat) => (
           <div key={stat.label} className="min-w-0 pr-3">
             <dt className="text-muted-foreground flex items-center gap-1.5 text-[11px]">

@@ -52,6 +52,21 @@ export const evpIds = (tx?: Prisma.TransactionClient) =>
 
 // The user account behind a driver record, when there is one — a driver row can
 // exist before anybody has signed in as them.
+/** Accounts of everyone on a repair. Mechanics without a login are skipped. */
+export async function mechanicUserIds(jobOrderId: string): Promise<string[]> {
+  const mechanics = await prisma.driver.findMany({
+    where: {
+      userId: { not: null },
+      OR: [
+        { jobOrderAssignments: { some: { jobOrderId } } },
+        { mechanicJobOrders: { some: { id: jobOrderId } } }
+      ]
+    },
+    select: { userId: true }
+  });
+  return mechanics.flatMap((mechanic) => mechanic.userId ?? []);
+}
+
 export async function userIdForDriver(
   driverId: string | null | undefined,
   tx: Prisma.TransactionClient = prisma

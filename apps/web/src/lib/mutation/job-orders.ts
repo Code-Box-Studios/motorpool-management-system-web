@@ -83,26 +83,26 @@ const invalidateJobOrder = (
   queryClient.invalidateQueries({ queryKey: ['analytics'] });
 };
 
-// admin: notes the job order — assigns a mechanic, schedule dates, and the
+// admin: notes the job order — assigns the mechanics, schedule dates, and the
 // spare parts used (moves pending -> assigned_mechanic).
 export const useNoteJobOrder = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({
       id,
-      assignedMechanicId,
+      assignedMechanicIds,
       dateOfRequest,
       targetDate,
       spareParts
     }: {
       id: string;
-      assignedMechanicId: string;
+      assignedMechanicIds: string[];
       dateOfRequest?: string;
       targetDate?: string;
       spareParts: { sparePartId: string; quantity: number }[];
     }) =>
       noteJobOrder(id, {
-        assignedMechanicId,
+        assignedMechanicIds,
         dateOfRequest,
         targetDate,
         spareParts

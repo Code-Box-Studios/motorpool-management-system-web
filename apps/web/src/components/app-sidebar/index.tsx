@@ -43,6 +43,7 @@ const navigationGroups = [
       'Dashboard',
       'Trip Tickets',
       'GPS Map',
+      'GPS Violations',
       'Job Orders',
       'Maintenance',
       'Reports'

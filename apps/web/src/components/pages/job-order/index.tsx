@@ -39,6 +39,7 @@ import EmptyState from '@/components/shared/empty-state';
 import { NoteJobOrderModal } from './job-order-inner/note-job-order-modal';
 import { ApproveJobOrderModal } from './job-order-inner/approve-job-order-modal';
 import { CompleteRepairModal } from './job-order-inner/complete-repair-modal';
+import { mechanicNames } from '@/lib/job-order-summary';
 import { useAllDrivers } from '@/lib/query/drivers';
 import { useAllVehicles } from '@/lib/query/vehicles';
 import {
@@ -252,7 +253,7 @@ const JobOrdersPage = () => {
           <DialogHeader>
             <DialogTitle>Create Job Order</DialogTitle>
             <DialogDescription>
-              Raise a repair against a vehicle. An admin assigns the mechanic
+              Raise a repair against a vehicle. An admin assigns the mechanics
               and the parts.
             </DialogDescription>
           </DialogHeader>
@@ -330,7 +331,7 @@ const JobOrdersPage = () => {
                     { label: 'Status', width: 'w-28' },
                     { label: 'Vehicle', width: 'w-44' },
                     { label: 'Incident Date', width: 'w-24' },
-                    { label: 'Assigned Mechanic', width: 'w-32' },
+                    { label: 'Assigned Mechanics', width: 'w-32' },
                     { label: 'Target Date', width: 'w-24' },
                     { label: 'Repair Type', width: 'w-20' },
                     { label: 'Actions', width: 'w-40' }
@@ -382,7 +383,7 @@ const JobOrdersPage = () => {
                           onSort={handleSort}
                         />
                         <SortableTableHead
-                          label="Assigned Mechanic"
+                          label="Assigned Mechanics"
                           sortKey="assignedMechanic"
                           sort={sort}
                           onSort={handleSort}
@@ -441,8 +442,9 @@ const JobOrdersPage = () => {
                           <TableCell>
                             <DateTimeCell value={order.incident_date} />
                           </TableCell>
-                          <TableCell>
-                            {getDriverName(order.assigned_mechanic)}
+                          <TableCell className="min-w-40 whitespace-normal">
+                            {mechanicNames(order) ||
+                              getDriverName(order.assigned_mechanic)}
                           </TableCell>
                           <TableCell>
                             <DateTimeCell value={order.target_date} />

@@ -20,13 +20,18 @@ import {
 import VehicleOverview from './vehicle-overview';
 import RouteHistory from './route-history';
 
-export default function GpsMapPage() {
+export default function GpsMapPage({
+  linked
+}: {
+  /** A vehicle and period to open on, from a link such as a violation's. */
+  linked?: { vehicleId: string; from: string; to: string };
+}) {
   const workspaceRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(
-    null
+    linked?.vehicleId ?? null
   );
-  const [mode, setMode] = useState('live');
+  const [mode, setMode] = useState(linked ? 'history' : 'live');
   const [now, setNow] = useState(Date.now);
   const [fitRequest, setFitRequest] = useState(0);
   const [focusRequest, setFocusRequest] = useState(0);
@@ -86,10 +91,21 @@ export default function GpsMapPage() {
         description: `${point.vehicles.make} ${point.vehicles.model}`
       });
     }
+    // A linked vehicle may have lost its tracker since. Its route is still there.
+    const past = vehicles.data?.find((v) => v.id === linked?.vehicleId);
+    if (past && !byId.has(past.id))
+      byId.set(past.id, {
+        id: past.id,
+        plate: past.license_plate,
+        description: `${past.make} ${past.model}`
+      });
     return [...byId.values()].sort((a, b) => a.plate.localeCompare(b.plate));
-  }, [trackerQuery.data, vehicles.data, gps.data]);
+  }, [trackerQuery.data, vehicles.data, gps.data, linked?.vehicleId]);
+  // Never stand another vehicle in for the linked one while the lists load.
+  const awaitingLinked = !!linked && selectedVehicleId === linked.vehicleId;
   const selected =
-    choices.find((v) => v.id === selectedVehicleId) ?? choices[0];
+    choices.find((v) => v.id === selectedVehicleId) ??
+    (awaitingLinked ? undefined : choices[0]);
   const connection = selected
     ? vehicleConnection(selected, now, registryUnavailable)
     : 'unknown';
@@ -298,6 +314,7 @@ export default function GpsMapPage() {
             {mode === 'history' && selected ? (
               <RouteHistory
                 vehicleId={selected.id}
+                initialRange={linked && { from: linked.from, to: linked.to }}
                 mapHeight={mapHeight}
                 fullscreen={isFullscreen}
               />
@@ -345,8 +362,7 @@ export default function GpsMapPage() {
                   </div>
                 )}
                 <p className="text-muted-foreground border-t px-4 py-2.5 text-[11px]">
-                  Reported ignition is separate from tracker connection. Old GPS
-                  reports remain marked as last known positions.
+                  Old GPS reports remain marked as last known positions.
                 </p>
               </>
             )}

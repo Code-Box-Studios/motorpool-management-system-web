@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Controller } from 'react-hook-form';
 import { useToolForm, useAddToolAction, type ToolFormData } from './action';
+import BorrowerField from '../borrower-field';
 import { useNavigate } from '@tanstack/react-router';
 import { useAllDrivers } from '@/lib/query/drivers';
 import {
@@ -174,33 +175,7 @@ export function AddTool() {
           >
             <div className="flex flex-col gap-5">
               <FormRow>
-                <Controller
-                  name="borrowed_by"
-                  control={form.control}
-                  render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel htmlFor="borrowed_by">Borrowed By</FieldLabel>
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select a driver" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {drivers?.map((driver) => (
-                            <SelectItem key={driver.id} value={driver.id}>
-                              {driver.full_name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      {fieldState.invalid && (
-                        <FieldError errors={[fieldState.error]} />
-                      )}
-                    </Field>
-                  )}
-                />
+                <BorrowerField control={form.control} drivers={drivers} />
                 <Controller
                   name="borrowed_date"
                   control={form.control}

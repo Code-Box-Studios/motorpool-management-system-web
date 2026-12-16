@@ -28,6 +28,7 @@ import TablePagination from '@/components/shared/table-pagination';
 import ViewTabs from '@/components/shared/view-tabs';
 import { MetricStrip } from '@/components/shared/metric-card';
 import BorrowLeaderboard from './borrow-leaderboard';
+import { borrowerName } from './borrower';
 
 const formatDate = (value: string | null) =>
   value ? new Date(value).toLocaleDateString() : undefined;
@@ -76,7 +77,7 @@ const Tools = () => {
     search,
     filters
   );
-  // `borrowed_by` is a driver id; a row must show the person, never the key.
+  // A driver borrower is stored by id; a row must show the person, never the key.
   const { data: drivers } = useAllDrivers();
   const { data: stats, isLoading: statsLoading } = useToolBorrowStats();
   const navigate = useNavigate();
@@ -99,11 +100,6 @@ const Tools = () => {
     }
   ];
 
-  const borrowerName = (driverId: string | null) =>
-    driverId
-      ? drivers?.find((driver) => driver.id === driverId)?.full_name
-      : undefined;
-
   // Both views page through the same server slice, so the pager sits under
   // each of them and the page survives a table/grid toggle.
   const grid = (
@@ -123,7 +119,7 @@ const Tools = () => {
             fields={[
               {
                 label: 'Signed out to',
-                value: borrowerName(tool.borrowed_by)
+                value: borrowerName(tool, drivers)
               },
               {
                 label: 'Due back',
@@ -178,7 +174,7 @@ const Tools = () => {
                 <StatusBadge status={tool.status || 'available'} />
               </TableCell>
               <TableCell className="text-sm whitespace-nowrap">
-                {borrowerName(tool.borrowed_by) ?? '—'}
+                {borrowerName(tool, drivers) ?? '—'}
               </TableCell>
               <TableCell className="text-sm whitespace-nowrap">
                 {formatDate(tool.estimated_return_date) ?? '—'}

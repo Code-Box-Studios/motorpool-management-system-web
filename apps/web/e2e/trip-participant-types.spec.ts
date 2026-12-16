@@ -555,7 +555,10 @@ test('a headcount-only student ticket shows its count and reopens in headcount m
     ].map(async (path) => listData(await apiGet(request, path, admin.token)))
   );
   const branch = branches.find((b) => b.name === 'Main Branch')!;
-  const vehicle = vehicles.find((v) => v.status === 'available') ?? vehicles[0];
+  // Three students plus one guide need four seats; the fleet has a 3-seater.
+  const vehicle = vehicles.find(
+    (v) => v.status === 'available' && Number(v.capacity) >= 4
+  )!;
   const start = new Date(Date.now() + 160 * 86_400_000);
   const created = await apiPost(request, '/api/trip-tickets', admin.token, {
     branchId: branch.id,

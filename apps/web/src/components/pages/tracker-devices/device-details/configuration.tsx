@@ -207,12 +207,8 @@ export function TrackerConfigurationCard({
               mono
             />
             <DetailItem
-              label="Ignition on interval"
-              value={interval(configuration.ignitionOnIntervalSeconds)}
-            />
-            <DetailItem
-              label="Ignition off interval"
-              value={interval(configuration.ignitionOffIntervalSeconds)}
+              label="Report intervals"
+              value={`${interval(configuration.ignitionOnIntervalSeconds)} / ${interval(configuration.ignitionOffIntervalSeconds)}`}
             />
             <DetailItem label="Sleep" value={knownFlag(configuration.sleep)} />
             <DetailItem
@@ -230,10 +226,6 @@ export function TrackerConfigurationCard({
             <DetailItem
               label="Geofence alarm"
               value={knownFlag(configuration.geofenceAlarm)}
-            />
-            <DetailItem
-              label="ACC alarm SMS"
-              value={knownFlag(configuration.accAlarmSms)}
             />
           </DetailGrid>
         </div>

@@ -1,4 +1,10 @@
 import { z } from 'zod';
+import { GPS_VIOLATION_TYPE, type GpsViolationTypeValue } from '../enums.js';
+import {
+  paginationQuerySchema,
+  searchQuerySchema,
+  sortQuerySchema
+} from './common.js';
 import { trackerPacketBodySchema } from './tracker-packets.js';
 
 // Device ingest payload (header-only device auth handled in middleware).
@@ -96,3 +102,40 @@ export const gpsHistoryQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(5000).default(500)
 });
 export type GpsHistoryQuery = z.infer<typeof gpsHistoryQuerySchema>;
+
+// The violations list's sortable columns, nothing more.
+export const GPS_VIOLATION_SORT_COLUMNS = [
+  'startedAt',
+  'vehicle',
+  'type',
+  'topSpeed'
+] as const;
+
+export const gpsViolationsListQuerySchema = paginationQuerySchema
+  .merge(searchQuerySchema)
+  .extend({ type: z.nativeEnum(GPS_VIOLATION_TYPE).optional() })
+  .merge(sortQuerySchema(GPS_VIOLATION_SORT_COLUMNS));
+export type GpsViolationsListQuery = z.infer<
+  typeof gpsViolationsListQuerySchema
+>;
+
+// One continuous breach, not one per GPS report. `startedAt === endedAt` means a
+// single report showed it.
+export interface GpsViolationRow {
+  id: string;
+  type: GpsViolationTypeValue;
+  startedAt: string;
+  endedAt: string;
+  latitude: number;
+  longitude: number;
+  insideDavao: boolean;
+  topSpeed: number;
+  speedLimit: number | null;
+  vehicle: { id: string; make: string; model: string; licensePlate: string };
+  tripTicket: {
+    id: string;
+    ticketNo: number;
+    destination: string;
+    driver: { fullName: string };
+  } | null;
+}

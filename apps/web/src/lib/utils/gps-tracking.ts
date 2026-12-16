@@ -75,6 +75,9 @@ export function reportAge(
   return `${Math.floor(seconds / 86400)}d ago`;
 }
 
+// Reports further apart than this say nothing about the road between them.
+export const ROUTE_GAP_MS = 5 * 60_000;
+
 // Invalid reports and long gaps break a line rather than inventing coverage.
 export function routeSegments(points: GpsDataRow[]): [number, number][][] {
   const segments: [number, number][][] = [];
@@ -93,7 +96,7 @@ export function routeSegments(points: GpsDataRow[]): [number, number][][] {
     }
     if (
       previousTime !== null &&
-      (time - previousTime > 5 * 60_000 || time < previousTime)
+      (time - previousTime > ROUTE_GAP_MS || time < previousTime)
     )
       flush();
     segment.push([point.latitude!, point.longitude!]);

@@ -122,7 +122,8 @@ test('main view exposes real telemetry without opening a map popup', async ({
   await expect(telemetry).toContainText('1.25000');
   await expect(telemetry).toContainText('120.50000');
   await expect(telemetry).toContainText('0 km/h');
-  await expect(telemetry).toContainText('OFF');
+  // The ignition wire is not connected, so its reading is not shown.
+  await expect(telemetry).not.toContainText(/ignition/i);
   await expect(telemetry).toContainText('Online');
   await expect(telemetry).toContainText('Update age');
   await page.screenshot({

@@ -1,5 +1,5 @@
 import { useParams } from '@tanstack/react-router';
-import { jobOrderSummary } from '@/lib/job-order-summary';
+import { jobOrderSummary, mechanicNames } from '@/lib/job-order-summary';
 import { Wrench } from 'lucide-react';
 import { maintenanceTypeLabel } from '@mms/shared';
 import { WorkflowProgress } from '@/components/shared/workflow-progress';
@@ -55,7 +55,7 @@ const repairStages = [
   {
     status: 'pending',
     label: 'Requested',
-    nextStep: 'Next: assign a mechanic and set the repair plan.'
+    nextStep: 'Next: assign the mechanics and set the repair plan.'
   },
   {
     status: 'assigned_mechanic',
@@ -345,8 +345,16 @@ export const JobOrderInner = () => {
         <DetailSection title="Repair plan" className="min-w-0 p-5 sm:p-6">
           <DetailGrid className="lg:grid-cols-2">
             <DetailItem
-              label="Assigned mechanic"
-              value={personName(jobOrder.assigned_mechanic) || notAssigned}
+              label={
+                jobOrder.mechanics.length > 1
+                  ? 'Assigned mechanics'
+                  : 'Assigned mechanic'
+              }
+              value={
+                mechanicNames(jobOrder) ||
+                personName(jobOrder.assigned_mechanic) ||
+                notAssigned
+              }
             />
             {/* `date_of_request` is the date the shop accepted the vehicle. */}
             <DetailItem

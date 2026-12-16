@@ -45,6 +45,8 @@ interface JobOrderApiResponse {
   createdAt: string;
   updatedAt: string;
   vehicle?: JobOrderVehicleApiResponse | null;
+  assignedMechanic?: { id: string; fullName: string } | null;
+  mechanics?: { driver: { id: string; fullName: string } }[];
   spareParts?: JobOrderSparePartApiResponse[];
 }
 
@@ -56,6 +58,11 @@ interface JobOrderApiResponse {
 // Repair dates are instants edited with datetime-local controls. Preserve their
 // full ISO strings; calendar-only slicing would lose the chosen local time.
 function toSnake(o: JobOrderApiResponse): JobOrderWithRelations {
+  const mechanics = o.mechanics?.length
+    ? o.mechanics.map((m) => m.driver)
+    : o.assignedMechanic
+      ? [o.assignedMechanic]
+      : [];
   return {
     id: o.id,
     order_no: o.orderNo,
@@ -79,6 +86,7 @@ function toSnake(o: JobOrderApiResponse): JobOrderWithRelations {
     remarks: o.remarks,
     created_at: o.createdAt,
     updated_at: o.updatedAt,
+    mechanics: mechanics.map((m) => ({ id: m.id, full_name: m.fullName })),
     spare_parts_used: o.spareParts
       ? o.spareParts.map((sp) => sp.sparePartId)
       : null,
@@ -229,13 +237,13 @@ export async function deleteJobOrder(id: string): Promise<void> {
 // --- Transitions (§8): dedicated endpoints that own status changes. Each
 // returns the job order in the same shape as the read endpoints. ---
 
-// admin: note the job order (pending -> assigned_mechanic) — assigns a
-// mechanic, schedule dates, and the noted spare parts (now `{sparePartId,
+// admin: note the job order (pending -> assigned_mechanic) — assigns the
+// mechanics, schedule dates, and the noted spare parts (now `{sparePartId,
 // quantity}` pairs, replacing the old ids-only array).
 export async function noteJobOrder(
   id: string,
   body: {
-    assignedMechanicId: string;
+    assignedMechanicIds: string[];
     dateOfRequest?: string;
     targetDate?: string;
     spareParts: { sparePartId: string; quantity: number }[];

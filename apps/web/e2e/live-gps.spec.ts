@@ -76,7 +76,7 @@ test('missing telemetry stays unknown instead of inventing stopped or engine sta
   await page.locator('.custom-vehicle-marker').click();
   const popup = page.locator('.leaflet-popup-content');
   await expect(popup).toContainText(/Reported speed:\s*Unknown/);
-  await expect(popup).toContainText(/Reported ignition:\s*Unknown/);
+  await expect(popup).not.toContainText(/ignition/i);
   await expect(popup).toContainText(/Reported heading:\s*Unknown/);
   await expect(popup).not.toContainText('Mileage:');
 });
@@ -91,7 +91,7 @@ test('measured zero speed and north heading remain visible', async ({
   const popup = page.locator('.leaflet-popup-content');
   await expect(popup).toContainText(/Reported speed:\s*0 km\/h/);
   await expect(popup).toContainText(/Reported heading:\s*0°/);
-  await expect(popup).toContainText(/Reported ignition:\s*OFF/);
+  await expect(popup).not.toContainText(/ignition/i);
 });
 
 test('out-of-range coordinates show the GPS empty state without a map marker', async ({
@@ -106,7 +106,7 @@ test('out-of-range coordinates show the GPS empty state without a map marker', a
   await expect(page.locator('.custom-vehicle-marker')).toHaveCount(0);
 });
 
-test('booking availability stays separate from online tracker and reported ignition', async ({
+test('booking availability stays separate from an online tracker, and the unwired ignition reading is hidden', async ({
   page
 }) => {
   await servePoint(page, { speed: 0, engineStatus: 'off' });
@@ -119,7 +119,7 @@ test('booking availability stays separate from online tracker and reported ignit
     /Booking availability:\s*Available for booking/
   );
   await expect(popup).toContainText(/Tracker connection:\s*Online/);
-  await expect(popup).toContainText(/Reported ignition:\s*OFF/);
+  await expect(page.getByRole('main')).not.toContainText(/ignition/i);
 });
 
 test('an offline tracker keeps its old location with clearly historical readings', async ({
@@ -134,7 +134,7 @@ test('an offline tracker keeps its old location with clearly historical readings
   const popup = page.locator('.leaflet-popup-content');
   await expect(popup).toContainText('Last known position');
   await expect(popup).toContainText(/Tracker connection:\s*Offline/);
-  await expect(popup).toContainText(/Last reported ignition:\s*OFF/);
+  await expect(popup).not.toContainText(/ignition/i);
   await expect(popup).toContainText(/Last reported speed:\s*0 km\/h/);
   await expect(page.locator('.custom-vehicle-marker')).not.toContainText(
     '0 km/h'

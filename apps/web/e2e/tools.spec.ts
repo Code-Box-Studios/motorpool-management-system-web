@@ -197,4 +197,62 @@ test.describe('tools borrow metrics', () => {
       String(before.toolsOut)
     );
   });
+
+  test('an admin signs a tool out to a student by name, and takes it back', async ({
+    page,
+    request
+  }) => {
+    const admin = await apiLogin(request, CREDENTIALS.admin);
+    const created = await apiPost(request, '/api/tools', admin.token, {
+      name: `E2E Student Tool ${Date.now()}`
+    });
+    const toolId = (created.body as { id: string }).id;
+    probeToolId = toolId;
+    const read = async () =>
+      (await apiGet(request, `/api/tools/${toolId}`, admin.token)) as {
+        borrowedById: string | null;
+        borrowedByStudent: string | null;
+        status: string;
+      };
+    const save = async () => {
+      await page
+        .getByRole('button', { name: 'Update Tool', exact: true })
+        .click();
+      await page
+        .getByRole('alertdialog')
+        .getByRole('button', { name: 'Update Tool', exact: true })
+        .click();
+      await page.waitForURL(/\/tools$/);
+    };
+
+    await login(page, 'admin');
+    await page.goto(`/tools/${toolId}`);
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await page.getByRole('combobox', { name: 'Borrowed By' }).click();
+    await page.getByRole('option', { name: 'Student (enter name)' }).click();
+
+    // The name is required once Student is chosen.
+    await page
+      .getByRole('button', { name: 'Update Tool', exact: true })
+      .click();
+    await expect(page.getByText('Enter the student’s name')).toBeVisible();
+    await page.getByLabel('Student Name *').fill('  Ana Cruz ');
+    await save();
+    expect(await read()).toMatchObject({
+      borrowedById: null,
+      borrowedByStudent: 'Ana Cruz'
+    });
+
+    await page.goto(`/tools/${toolId}`);
+    await expect(
+      page.getByText('Signed out to Ana Cruz (student)')
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await expect(page.getByLabel('Student Name *')).toHaveValue('Ana Cruz');
+    await page.getByRole('combobox', { name: 'Borrowed By' }).click();
+    await page.getByRole('option', { name: 'None (returned)' }).click();
+    await expect(page.getByLabel('Student Name *')).toHaveCount(0);
+    await save();
+    expect(await read()).toMatchObject({ borrowedByStudent: null });
+  });
 });

@@ -3,7 +3,13 @@ import { describeJobOrder } from '@mms/shared';
 import type { AuthenticatedUser } from '../../middleware/require-auth.js';
 import { prisma } from '../../lib/prisma.js';
 import { formatDisplayDate } from '../../lib/timezone.js';
-import { adminIds, evpIds, notify, userIdForDriver } from './service.js';
+import {
+  adminIds,
+  evpIds,
+  mechanicUserIds,
+  notify,
+  userIdForDriver
+} from './service.js';
 
 // The reference people actually quote to each other — matches the web's
 // formatRef('TT' | 'JO', n), so a notification and a screen name the same row
@@ -302,17 +308,12 @@ export async function jobOrderSubmitted(
 }
 
 /**
- * Mechanic assigned — the EVP signs the repair off.
+ * Mechanics assigned — the EVP signs the repair off.
  *
- * `mechanicDriverId` is passed rather than read off `order`, because the order
- * handed in here is the PRE-update row: at this point the mechanic exists only
- * in the request body.
+ * The mechanics are looked up rather than read off `order`, because the order
+ * handed in here is the PRE-update row and names none of them.
  */
-export async function jobOrderNoted(
-  order: JobOrder,
-  actor: AuthenticatedUser,
-  mechanicDriverId: string | null | undefined
-) {
+export async function jobOrderNoted(order: JobOrder, actor: AuthenticatedUser) {
   await notify(async () => ({
     userIds: await evpIds(),
     exceptUserId: actor.id,
@@ -321,10 +322,10 @@ export async function jobOrderNoted(
     body: describeJobOrder(order) ?? 'A mechanic has been assigned.',
     linkTo: jobOrderLink(order.id)
   }));
-  // The person who has to actually do the work. Without this, the one role the
+  // The people who have to actually do the work. Without this, the one role the
   // assignment exists for is the only one never told about it.
   await notify(async () => ({
-    userIds: [await userIdForDriver(mechanicDriverId)],
+    userIds: await mechanicUserIds(order.id),
     exceptUserId: actor.id,
     type: 'job_order_awaiting_action',
     title: `${ref('JO', order.orderNo)} is yours to repair`,
@@ -341,7 +342,7 @@ export async function jobOrderNoted(
   }));
 }
 
-/** Signed off — whoever raised it can stop chasing, and the mechanic may start. */
+/** Signed off — whoever raised it can stop chasing, and the mechanics may start. */
 export async function jobOrderApproved(
   order: JobOrder,
   actor: AuthenticatedUser
@@ -349,7 +350,7 @@ export async function jobOrderApproved(
   await notify(async () => ({
     userIds: [
       order.requestedById,
-      await userIdForDriver(order.assignedMechanicId),
+      ...(await mechanicUserIds(order.id)),
       ...(await adminIds())
     ],
     exceptUserId: actor.id,
@@ -371,7 +372,7 @@ export async function jobOrderCompleted(
   await notify(async () => ({
     userIds: [
       order.requestedById,
-      await userIdForDriver(order.assignedMechanicId),
+      ...(await mechanicUserIds(order.id)),
       ...(await adminIds())
     ],
     exceptUserId: actor.id,

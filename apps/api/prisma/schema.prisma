@@ -321,6 +321,7 @@ model Vehicle {
   maintenances        Maintenance[]
   maintenanceTracking VehicleMaintenanceTracking[]
   gpsData             GpsData[]
+  gpsViolations       GpsViolation[]
   statusAudits        VehicleStatusAudit[]
   trackerDevices      TrackerDevice[]
 
@@ -359,6 +360,7 @@ model Driver {
   branch            Branch?         @relation(fields: [branchId], references: [id])
   tripTickets       TripTicket[]
   mechanicJobOrders JobOrder[]      @relation("JobOrderMechanic")
+  jobOrderAssignments JobOrderMechanic[]
   borrowedTools     Tool[]
   borrowRequests    BorrowRequest[]
   toolBorrows       ToolBorrow[]
@@ -427,6 +429,7 @@ model TripTicket {
   fuelAllocation     FuelAllocation?
   gpsData            GpsData[]
   geofenceViolations GeofenceViolation[]
+  gpsViolations      GpsViolation[]
   dates              TripDate[]
   guides             TripTicketEmployee[]
   participantEmployees TripTicketParticipant[]
@@ -521,6 +524,8 @@ model JobOrder {
   requestedById       String?        @map("requested_by") @db.Uuid
   notedById           String?        @map("noted_by") @db.Uuid
   approvedById        String?        @map("approved_by") @db.Uuid
+  // The first mechanic picked at `note`: what the list sorts by. Everyone on the
+  // repair, this one included, is in `mechanics`.
   assignedMechanicId  String?        @map("assigned_mechanic") @db.Uuid
   dateOfRequest       DateTime?      @map("date_of_request") @db.Timestamptz(3)
   dateApproved        DateTime?      @map("date_approved")
@@ -539,10 +544,25 @@ model JobOrder {
   notedBy          User?               @relation("JobOrderNotedBy", fields: [notedById], references: [id])
   approvedBy       User?               @relation("JobOrderApprovedBy", fields: [approvedById], references: [id])
   assignedMechanic Driver?             @relation("JobOrderMechanic", fields: [assignedMechanicId], references: [id])
+  mechanics        JobOrderMechanic[]
   spareParts       JobOrderSparePart[]
 
   @@index([status])
   @@map("job_orders")
+}
+
+// Everyone assigned to one repair. `position` keeps the order they were picked in.
+model JobOrderMechanic {
+  jobOrderId String @map("job_order_id") @db.Uuid
+  driverId   String @map("driver_id") @db.Uuid
+  position   Int    @default(0) @db.SmallInt
+
+  jobOrder JobOrder @relation(fields: [jobOrderId], references: [id], onDelete: Cascade)
+  driver   Driver   @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@id([jobOrderId, driverId])
+  @@index([driverId])
+  @@map("job_order_mechanics")
 }
 
 model JobOrderSparePart {
@@ -668,6 +688,9 @@ model Tool {
   status              ToolStatus @default(available)
   image               String?
   borrowedById        String?    @map("borrowed_by") @db.Uuid
+  // Students have no account or driver row, so a student borrower is a typed
+  // name. At most one of borrowedById / borrowedByStudent is set (DB CHECK).
+  borrowedByStudent   String?    @map("borrowed_by_student")
   borrowedDate        DateTime?  @map("borrowed_date") @db.Date
   estimatedReturnDate DateTime?  @map("estimated_return_date") @db.Date
   createdAt           DateTime   @default(now()) @map("created_at")
@@ -709,7 +732,9 @@ model BorrowRequest {
 model ToolBorrow {
   id         String    @id @default(uuid()) @db.Uuid
   toolId     String    @map("tool_id") @db.Uuid
-  borrowerId String    @map("borrower_id") @db.Uuid
+  // Exactly one of borrowerId / studentName is set (DB CHECK).
+  borrowerId String?   @map("borrower_id") @db.Uuid
+  studentName String?  @map("student_name")
   borrowedAt DateTime  @map("borrowed_at")
   dueAt      DateTime? @map("due_at") @db.Date
   returnedAt DateTime? @map("returned_at")
@@ -721,7 +746,7 @@ model ToolBorrow {
   // deleted tool has no place on a leaderboard anyway.
   tool     Tool   @relation(fields: [toolId], references: [id], onDelete: Cascade)
   // Restrict (the default): a driver with borrow history is not silently deletable.
-  borrower Driver @relation(fields: [borrowerId], references: [id])
+  borrower Driver? @relation(fields: [borrowerId], references: [id], onDelete: Restrict)
 
   @@index([toolId, borrowedAt])
   @@index([returnedAt])
@@ -806,6 +831,40 @@ model TrackerDevice {
   @@index([vehicleId])
   // NOTE: partial unique index tracker_devices_active_vehicle_unique (vehicle_id WHERE status='active') is added via migration, not expressible in Prisma schema.
   @@map("tracker_devices")
+}
+
+enum GpsViolationType {
+  unlogged_movement
+  outside_schedule
+  speeding
+}
+
+// One continuous breach seen in a vehicle's GPS reports, not one per report.
+// Times are measurement times. `startedAt = endedAt` means a single report.
+model GpsViolation {
+  id           String           @id @default(uuid()) @db.Uuid
+  vehicleId    String           @map("vehicle_id") @db.Uuid
+  type         GpsViolationType
+  // The trip under way or scheduled nearest to the breach; null when none was.
+  tripTicketId String?          @map("trip_ticket_id") @db.Uuid
+  startedAt    DateTime         @map("started_at") @db.Timestamptz(3)
+  endedAt      DateTime         @map("ended_at") @db.Timestamptz(3)
+  // Where it started.
+  latitude     Float
+  longitude    Float
+  insideDavao  Boolean          @map("inside_davao")
+  topSpeed     Float            @map("top_speed")
+  // The limit that applied. Set only for speeding.
+  speedLimit   Int?             @map("speed_limit")
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+
+  vehicle    Vehicle     @relation(fields: [vehicleId], references: [id])
+  tripTicket TripTicket? @relation(fields: [tripTicketId], references: [id], onDelete: SetNull)
+
+  @@index([startedAt(sort: Desc)])
+  @@index([vehicleId, type, startedAt])
+  @@map("gps_violations")
 }
 
 model GeofenceArea {

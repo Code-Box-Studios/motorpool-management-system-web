@@ -25,7 +25,7 @@ async function loadInState(id: string, allowedFrom: string[]) {
   return order;
 }
 
-// admin note → assigned_mechanic; records the mechanic + spare-parts join rows
+// admin note → assigned_mechanic; records the mechanics + spare-parts join rows
 // and flips the vehicle to under_maintenance. One transaction.
 export async function note(
   id: string,
@@ -44,7 +44,7 @@ export async function note(
         notedById: actor.id,
         dateOfRequest: body.dateOfRequest ?? null,
         targetDate: body.targetDate ?? null,
-        assignedMechanicId: body.assignedMechanicId
+        assignedMechanicId: body.assignedMechanicIds[0]
       }
     });
     if (!claimed.count) {
@@ -54,6 +54,14 @@ export async function note(
         'Job order changed; refresh it before noting the repair'
       );
     }
+    await tx.jobOrderMechanic.deleteMany({ where: { jobOrderId: id } });
+    await tx.jobOrderMechanic.createMany({
+      data: body.assignedMechanicIds.map((driverId, position) => ({
+        jobOrderId: id,
+        driverId,
+        position
+      }))
+    });
     // A van that is out on a trip is not in the workshop. This used to be a soft
     // `expectedFrom: 'available'`, so noting a job order on a vehicle that was on
     // the road silently skipped the flip — and when the guard later checked that
@@ -132,7 +140,7 @@ export async function note(
       });
     }
   });
-  await events.jobOrderNoted(order, actor, body.assignedMechanicId);
+  await events.jobOrderNoted(order, actor);
   return findJobOrderById(id);
 }
 

@@ -11,6 +11,7 @@ interface ToolApiResponse {
   status: string;
   image: string | null;
   borrowedById: string | null;
+  borrowedByStudent?: string | null;
   borrowedDate: string | null;
   estimatedReturnDate: string | null;
   createdAt: string;
@@ -29,6 +30,7 @@ function toSnake(t: ToolApiResponse): Tool {
     status: t.status,
     image: toAssetUrl(t.image),
     borrowed_by: t.borrowedById,
+    borrowed_by_student: t.borrowedByStudent ?? null,
     borrowed_date: t.borrowedDate ? t.borrowedDate.slice(0, 10) : null, // @db.Date -> YYYY-MM-DD for <input type="date">
     estimated_return_date: t.estimatedReturnDate
       ? t.estimatedReturnDate.slice(0, 10)
@@ -67,6 +69,7 @@ function toolFormData(t: Partial<NewTool>, file?: File): FormData {
     description: t.description,
     status: t.status,
     borrowedById: t.borrowed_by,
+    borrowedByStudent: t.borrowed_by_student,
     borrowedDate: t.borrowed_date,
     estimatedReturnDate: t.estimated_return_date
   };

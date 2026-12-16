@@ -60,6 +60,9 @@ export type NewJobOrder = TablesInsert<'job_orders'> & JobOrderMetadata;
 export type UpdateJobOrder = TablesUpdate<'job_orders'> & JobOrderMetadata;
 
 export type JobOrderWithRelations = JobOrder & {
+  // Everyone on the repair, in the order they were picked. `assigned_mechanic`
+  // is only the first of them.
+  mechanics: { id: string; full_name: string }[];
   vehicles?: {
     id: string;
     make: string;

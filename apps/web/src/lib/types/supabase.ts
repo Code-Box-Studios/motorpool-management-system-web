@@ -815,6 +815,7 @@ export type Database = {
       tools: {
         Row: {
           borrowed_by: string | null;
+          borrowed_by_student: string | null;
           borrowed_date: string | null;
           created_at: string | null;
           description: string | null;
@@ -827,6 +828,7 @@ export type Database = {
         };
         Insert: {
           borrowed_by?: string | null;
+          borrowed_by_student?: string | null;
           borrowed_date?: string | null;
           created_at?: string | null;
           description?: string | null;
@@ -839,6 +841,7 @@ export type Database = {
         };
         Update: {
           borrowed_by?: string | null;
+          borrowed_by_student?: string | null;
           borrowed_date?: string | null;
           created_at?: string | null;
           description?: string | null;

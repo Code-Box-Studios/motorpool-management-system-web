@@ -407,6 +407,7 @@ async function main() {
           requestedById: users.requester.id,
           notedById: status === 'pending' ? undefined : users.admin.id,
           assignedMechanicId: status === 'pending' ? undefined : drivers[4]!.id,
+          mechanics: status === 'pending' ? undefined : { create: [{ driverId: drivers[4]!.id }] },
           dateOfRequest: status === 'pending' ? undefined : new Date('2026-06-11'),
           targetDate: status === 'pending' ? undefined : new Date('2026-06-25'),
           approvedById: status === 'ongoing_repair' ? users.evp_operations.id : undefined,

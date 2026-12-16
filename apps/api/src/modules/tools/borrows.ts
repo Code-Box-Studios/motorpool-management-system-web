@@ -2,6 +2,31 @@ import type { Prisma } from '@prisma/client';
 
 type Tx = Prisma.TransactionClient;
 
+/** Who has a tool: a driver on the roster, or a student known only by name. */
+export type Borrower = { driverId: string } | { studentName: string };
+
+export function toBorrower(
+  driverId: string | null | undefined,
+  studentName: string | null | undefined
+): Borrower | null {
+  if (driverId) return { driverId };
+  if (studentName) return { studentName };
+  return null;
+}
+
+/**
+ * A student's name is the only identity there is, so a change of letter case is
+ * a correction, while any other change of name is a different person.
+ */
+export function sameBorrower(a: Borrower | null, b: Borrower | null): boolean {
+  if (a === null || b === null) return a === b;
+  if ('driverId' in a) return 'driverId' in b && a.driverId === b.driverId;
+  return (
+    'studentName' in b &&
+    a.studentName.toLowerCase() === b.studentName.toLowerCase()
+  );
+}
+
 /**
  * Reconcile borrow history with a change of borrower.
  *
@@ -22,11 +47,11 @@ type Tx = Prisma.TransactionClient;
 export async function syncBorrow(
   tx: Tx,
   toolId: string,
-  prev: string | null,
-  next: string | null,
+  prev: Borrower | null,
+  next: Borrower | null,
   opts: { borrowedAt?: Date | null; dueAt?: Date | null } = {}
 ): Promise<void> {
-  if (prev === next) {
+  if (sameBorrower(prev, next)) {
     if (next === null) return; // nothing to do — no borrower before or after
 
     // Same borrower, only the dates moved (extending a loan, correcting a
@@ -42,7 +67,8 @@ export async function syncBorrow(
         // out. `returnedAt: null` above is also load-bearing: without it,
         // every CLOSED row for this tool gets re-dated too.
         ...(opts.borrowedAt ? { borrowedAt: opts.borrowedAt } : {}),
-        dueAt: opts.dueAt ?? null
+        dueAt: opts.dueAt ?? null,
+        ...('studentName' in next ? { studentName: next.studentName } : {})
       }
     });
     return;
@@ -61,7 +87,8 @@ export async function syncBorrow(
     await tx.toolBorrow.create({
       data: {
         toolId,
-        borrowerId: next,
+        borrowerId: 'driverId' in next ? next.driverId : null,
+        studentName: 'studentName' in next ? next.studentName : null,
         borrowedAt: opts.borrowedAt ?? new Date(),
         dueAt: opts.dueAt ?? null
       }

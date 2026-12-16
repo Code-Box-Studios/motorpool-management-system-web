@@ -11,7 +11,12 @@ import {
   VehicleStatus,
   type Prisma
 } from '@prisma/client';
-import { JOB_ORDER_SERVICES, STATUS_LABELS } from '@mms/shared';
+import {
+  GPS_VIOLATION_LABELS,
+  GPS_VIOLATION_TYPE,
+  JOB_ORDER_SERVICES,
+  STATUS_LABELS
+} from '@mms/shared';
 
 // Every word must match a visible field. This also finds composed labels such
 // as "Toyota Hiace" without requiring a stored vehicle display-name column.
@@ -95,6 +100,7 @@ export const toolSearch = (search?: string): Prisma.ToolWhereInput =>
     { name: text(word) },
     { description: text(word) },
     { borrowedBy: { fullName: text(word) } },
+    { borrowedByStudent: text(word) },
     { status: { in: enums(ToolStatus, word) } }
   ]);
 
@@ -138,6 +144,7 @@ export const jobOrderSearch = (
     })),
     { vehicle: { OR: vehicleFields(word) } },
     { assignedMechanic: { fullName: text(word) } },
+    { mechanics: { some: { driver: { fullName: text(word) } } } },
     { status: { in: enums(JobOrderStatus, word) } },
     { repairDone: { in: enums(RepairType, word) } },
     ...reference('JO', word, referenceNumbers).map((orderNo) => ({ orderNo }))
@@ -155,6 +162,26 @@ export const tripTicketSearch = (
     { branch: { name: text(word) } },
     { status: { in: enums(TripTicketStatus, word) } },
     ...reference('TT', word, referenceNumbers).map((ticketNo) => ({ ticketNo }))
+  ]);
+
+export const gpsViolationSearch = (
+  search?: string,
+  referenceNumbers: readonly number[] = []
+): Prisma.GpsViolationWhereInput =>
+  words<Prisma.GpsViolationWhereInput>(search, (word) => [
+    { vehicle: { OR: vehicleFields(word) } },
+    { tripTicket: { destination: text(word) } },
+    { tripTicket: { driver: { fullName: text(word) } } },
+    {
+      type: {
+        in: Object.values(GPS_VIOLATION_TYPE).filter((type) =>
+          GPS_VIOLATION_LABELS[type].toLowerCase().includes(word.toLowerCase())
+        )
+      }
+    },
+    ...reference('TT', word, referenceNumbers).map((ticketNo) => ({
+      tripTicket: { ticketNo }
+    }))
   ]);
 
 export const userSearch = (search?: string): Prisma.UserWhereInput =>

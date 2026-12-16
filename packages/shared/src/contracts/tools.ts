@@ -11,7 +11,7 @@ import {
 } from './common.js';
 
 // The list's sortable columns — the table's visible columns, nothing more.
-// `borrowedBy` sorts by the borrowing driver's name through the to-one relation.
+// `borrowedBy` sorts by the borrower's name: drivers first, then students.
 export const TOOL_SORT_COLUMNS = [
   'name',
   'status',
@@ -25,13 +25,21 @@ export const toolsListQuerySchema = paginationQuerySchema
   .merge(sortQuerySchema(TOOL_SORT_COLUMNS));
 export type ToolsListQuery = z.infer<typeof toolsListQuerySchema>;
 
+const nullableStudentName = z.preprocess(
+  (v) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ') || null : v),
+  z.string().max(120).nullable().optional()
+);
+
 // Permissive by design: the tools UI writes borrow/return state directly onto
 // the tool row (no borrow-request entity, no enforced invariants — spec §6).
 export const createToolBodySchema = z.object({
   name: z.string().min(1),
   description: nullableString,
   status: z.nativeEnum(TOOL_STATUS).default('available'),
+  // Who has it: a driver from the roster, or a student by typed name (students
+  // have no account). Naming one clears the other; the service refuses both.
   borrowedById: nullableUuid, // -> drivers.id
+  borrowedByStudent: nullableStudentName,
   borrowedDate: nullableDate,
   estimatedReturnDate: nullableDate
 });

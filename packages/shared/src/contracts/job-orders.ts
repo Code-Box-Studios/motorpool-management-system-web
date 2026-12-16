@@ -85,21 +85,42 @@ export type CreateJobOrderBody = z.infer<typeof createJobOrderBodySchema>;
 export const updateJobOrderBodySchema = jobOrderBodyFieldsSchema.partial();
 export type UpdateJobOrderBody = z.infer<typeof updateJobOrderBodySchema>;
 
-// note(admin): assigns a mechanic and records spare parts used (quantity is a
-// NEW per-part input; the old FE stored ids only).
-export const noteJobOrderBodySchema = z.object({
-  assignedMechanicId: z.string().uuid(),
-  dateOfRequest: z.coerce.date().nullable().optional(),
-  targetDate: z.coerce.date().nullable().optional(),
-  spareParts: z
-    .array(
-      z.object({
-        sparePartId: z.string().uuid(),
-        quantity: z.coerce.number().int().min(1).default(1)
-      })
-    )
-    .default([])
-});
+// note(admin): assigns one or more mechanics and records spare parts used
+// (quantity is a NEW per-part input; the old FE stored ids only).
+export const noteJobOrderBodySchema = z
+  .object({
+    assignedMechanicIds: z.array(z.string().uuid()).max(20).optional(),
+    // A web page loaded before repairs took several mechanics still sends one.
+    assignedMechanicId: z.string().uuid().optional(),
+    dateOfRequest: z.coerce.date().nullable().optional(),
+    targetDate: z.coerce.date().nullable().optional(),
+    spareParts: z
+      .array(
+        z.object({
+          sparePartId: z.string().uuid(),
+          quantity: z.coerce.number().int().min(1).default(1)
+        })
+      )
+      .default([])
+  })
+  .transform(({ assignedMechanicId, assignedMechanicIds, ...body }) => ({
+    ...body,
+    // Picked order is kept; duplicates collapse.
+    assignedMechanicIds: [
+      ...new Set(
+        assignedMechanicIds ?? (assignedMechanicId ? [assignedMechanicId] : [])
+      )
+    ]
+  }))
+  .superRefine((body, ctx) => {
+    if (body.assignedMechanicIds.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['assignedMechanicIds'],
+        message: 'Assign at least one mechanic'
+      });
+    }
+  });
 export type NoteJobOrderBody = z.infer<typeof noteJobOrderBodySchema>;
 
 // complete-repair(admin). completedMileage is required: the maintenance row this

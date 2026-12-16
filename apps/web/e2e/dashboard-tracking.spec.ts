@@ -123,7 +123,8 @@ test('selection shows measured zeros and labels old speed as historical', async 
     .click();
   const detail = panel.getByRole('region', { name: 'Selected vehicle' });
   await expect(detail).toContainText('0 km/h');
-  await expect(detail).toContainText('OFF');
+  // The ignition wire is not connected, so its reading is not shown.
+  await expect(detail).not.toContainText(/ignition/i);
   await expect(detail).toContainText('0°');
   await panel
     .locator('button')
@@ -131,7 +132,6 @@ test('selection shows measured zeros and labels old speed as historical', async 
     .click();
   await expect(detail).toContainText('Last reported speed');
   await expect(detail).toContainText('43 km/h');
-  await expect(detail).toContainText('Unknown');
   await expect(detail).toContainText('Last known position');
 });
 

@@ -94,7 +94,7 @@ export const gpsGuide: DocumentationGuide = {
               title: 'Have an electrician install the tracker.',
               text: 'Use the exact unit’s diagram, voltage range, and fuse requirements. Mount it securely, with its antenna side toward the sky and away from metal shielding, heat, and moving parts.',
               expected:
-                'The tracker has reliable power. The ignition-sensing wire is connected correctly. Unused wires are insulated.'
+                'The tracker has reliable power. Unused wires are insulated.'
             },
             {
               title: 'Ask technical support to check the GPS server.',
@@ -132,17 +132,17 @@ export const gpsGuide: DocumentationGuide = {
         },
         {
           kind: 'code',
-          label: 'Ignition-on reporting message',
+          label: 'First reporting message',
           code: '8050000 30',
           description:
-            'Requests a report every 30 seconds while the ignition is on.'
+            'Sets the tracker’s shorter reporting interval to 30 seconds.'
         },
         {
           kind: 'code',
-          label: 'Ignition-off reporting message',
+          label: 'Second reporting message',
           code: '8090000 180',
           description:
-            'Requests a report every 180 seconds, or 3 minutes, while the ignition is off.'
+            'Sets the tracker’s longer reporting interval to 180 seconds, or 3 minutes.'
         },
         {
           kind: 'code',
@@ -236,7 +236,7 @@ export const gpsGuide: DocumentationGuide = {
           items: [
             {
               title: 'Allow time for the next report.',
-              text: 'Keep the tracker powered outdoors. With the settings in this guide, allow up to 3 minutes for the next ignition-off report.'
+              text: 'Keep the tracker powered outdoors. With the settings in this guide, allow up to 3 minutes for the next report.'
             },
             {
               title: 'Check the device in Trackers.',
@@ -246,7 +246,7 @@ export const gpsGuide: DocumentationGuide = {
             },
             {
               title: 'Check the actual location.',
-              text: 'Open GPS Map and select the vehicle. Compare the marker with the car’s real location. The main panel shows position, reported speed and ignition, tracker connection, and Update age. Positions refresh every 5 seconds while this view is open; the tracker must also send reports at the desired interval.',
+              text: 'Open GPS Map and select the vehicle. Compare the marker with the car’s real location. The main panel shows position, reported speed, tracker connection, and Update age. Positions refresh every 5 seconds while this view is open; the tracker must also send reports at the desired interval.',
               expected:
                 'The marker is in the right place and its update time advances.'
             },
@@ -257,12 +257,8 @@ export const gpsGuide: DocumentationGuide = {
                 'New reports follow the vehicle rather than staying at an old location.'
             },
             {
-              title: 'Compare ignition information.',
-              text: 'Compare the reported ignition state with the car’s actual ignition. If they disagree, ask the electrician to check the ACC, or ignition-sensing, connection.'
-            },
-            {
               title: 'Review a recorded route.',
-              text: 'Choose Route history for the selected vehicle. Use Last hour or another preset, or choose From and To and press Load route. Each view covers up to 24 hours; you can select older dates. Route start and Route end show the first and last reports in that period.',
+              text: 'Choose Route history for the selected vehicle. Use Last hour or another preset, or choose From and To and press Load route. Each view covers up to 24 hours; you can select older dates. Route start and Route end show the first and last reports in that period. Press Play to replay the trip, drag the slider to a moment, and choose 5× to 120× speed.',
               expected:
                 'The map shows recorded positions. Lines connect reports, and missing intervals remain gaps. The telemetry panel above still shows the latest report, separate from the historical route.'
             }
@@ -287,7 +283,7 @@ export const gpsGuide: DocumentationGuide = {
             ],
             [
               'Unknown',
-              'That reading was not supplied. It does not mean zero or ignition off.'
+              'That reading was not supplied. It does not mean zero.'
             ],
             [
               '0 km/h / heading 0°',
@@ -295,7 +291,7 @@ export const gpsGuide: DocumentationGuide = {
             ],
             [
               'Ready / On trip / In the shop',
-              'Vehicle workflow status in MMS. This is separate from movement and ignition.'
+              'Vehicle workflow status in MMS. This is separate from movement.'
             ]
           ]
         },
@@ -348,9 +344,9 @@ export const gpsGuide: DocumentationGuide = {
                 'Ask support to copy the exact ID from that message. Check that it matches the IMEI field in MMS, that the device is Active, and that it has the correct vehicle assignment. Refresh the server lookup after saving.'
             },
             {
-              question: 'The ignition state looks wrong.',
+              question: 'What is flagged in GPS Violations?',
               answer:
-                'Ask the electrician to compare the ACC wire connection with the car’s ignition state. Tracker power alone does not mean ignition is on.'
+                'Movement with no approved trip ticket, movement outside the trip ticket’s schedule, and speed above 60 km/h in Davao City or 80 km/h elsewhere. Vehicles have a 1-hour allowance before the trip starts and after it ends, which is not flagged: a 7am to 5pm trip may move from 6am to 6pm. Reports below 10 km/h are ignored, because a parked tracker drifts. Admins see the list.'
             },
             {
               question: 'The map shows an unrelated vehicle or an old date.',
@@ -433,7 +429,7 @@ export const gpsGuide: DocumentationGuide = {
           rows: [
             ['Red', 'Fused vehicle battery positive'],
             ['Black', 'Ground or battery negative'],
-            ['Orange', 'ACC / ignition sensing'],
+            ['Orange', 'Not connected for now; insulate it'],
             [
               'Yellow',
               'Optional relay control; not required for location tracking'
@@ -442,7 +438,7 @@ export const gpsGuide: DocumentationGuide = {
         },
         {
           kind: 'text',
-          text: 'An automotive electrician must confirm the unit’s voltage and fuse requirements and identify the car’s wires properly. Do not identify vehicle ignition wires by color alone. Insulate unused leads. Relay installation and engine immobilization are separate jobs and are not required for MMS tracking.'
+          text: 'An automotive electrician must confirm the unit’s voltage and fuse requirements and identify the car’s wires properly. Do not identify vehicle wires by color alone. Insulate unused leads. Relay installation and engine immobilization are separate jobs and are not required for MMS tracking.'
         },
         {
           kind: 'text',
@@ -477,10 +473,7 @@ export const gpsGuide: DocumentationGuide = {
             ['GPS server / TCP port', '104.198.172.49 / 5013'],
             ['Existing SIM APN', 'internet'],
             ['Reporting mode / clock', 'GPRS / UTC (E00)'],
-            [
-              'Report intervals',
-              '30 seconds ignition on; 180 seconds ignition off'
-            ],
+            ['Report intervals', '30 seconds and 180 seconds'],
             [
               'Cloud project / VM / zone',
               'um-mms-gps / mms-gps-gateway / us-central1-a'
