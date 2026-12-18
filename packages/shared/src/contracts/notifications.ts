@@ -13,7 +13,8 @@ export const NOTIFICATION_TYPE = {
   TRIP_CHECKED_IN: 'trip_checked_in',
   JOB_ORDER_AWAITING_ACTION: 'job_order_awaiting_action',
   JOB_ORDER_APPROVED: 'job_order_approved',
-  JOB_ORDER_COMPLETED: 'job_order_completed'
+  JOB_ORDER_COMPLETED: 'job_order_completed',
+  GPS_VIOLATION: 'gps_violation'
 } as const;
 
 export type NotificationTypeValue =

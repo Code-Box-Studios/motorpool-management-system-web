@@ -21,6 +21,19 @@ export function formatDisplayDate(d: Date): string {
   }).format(d);
 }
 
+/** "Aug 17, 9:00 AM" in the fleet's zone, for message text. */
+export function formatDisplayMoment(d: Date): string {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: DISPLAY_TIMEZONE,
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit'
+  })
+    .format(d)
+    .replace(/\u202f/g, ' ');
+}
+
 function displayDateParts(d: Date) {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: DISPLAY_TIMEZONE,

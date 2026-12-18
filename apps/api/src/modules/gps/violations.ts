@@ -1,4 +1,9 @@
-import type { GpsData, GpsViolationType, Prisma } from '@prisma/client';
+import type {
+  GpsData,
+  GpsViolation,
+  GpsViolationType,
+  Prisma
+} from '@prisma/client';
 import {
   SPEED_LIMITS,
   TRIP_ALLOWANCE_MINUTES,
@@ -10,6 +15,7 @@ import { toSkipTake } from '../../lib/pagination.js';
 import { prisma } from '../../lib/prisma.js';
 import { lockVehicles } from '../../lib/resource-locks.js';
 import { toOrderBy } from '../../lib/sorting.js';
+import { gpsViolationStarted } from '../notifications/events.js';
 import { isInsideDavaoCity } from './davao-city.js';
 
 const MINUTE = 60_000;
@@ -108,6 +114,7 @@ export async function recordViolations(point: GpsData): Promise<void> {
     ? SPEED_LIMITS.insideDavao
     : SPEED_LIMITS.outsideDavao;
 
+  const started: GpsViolation[] = [];
   await prisma.$transaction(async (tx) => {
     const { onSchedule, tripTicketId } = await tripAt(tx, vehicleId, at);
     const breaches: Breach[] = [];
@@ -134,7 +141,7 @@ export async function recordViolations(point: GpsData): Promise<void> {
         orderBy: { startedAt: 'desc' }
       });
       if (!open) {
-        await tx.gpsViolation.create({
+        const violation = await tx.gpsViolation.create({
           data: {
             vehicleId,
             ...breach,
@@ -146,6 +153,7 @@ export async function recordViolations(point: GpsData): Promise<void> {
             topSpeed: speed
           }
         });
+        started.push(violation);
         continue;
       }
       await tx.gpsViolation.update({
@@ -160,6 +168,8 @@ export async function recordViolations(point: GpsData): Promise<void> {
       });
     }
   });
+  // Only once committed, so an event that was rolled back is never announced.
+  for (const violation of started) await gpsViolationStarted(violation);
 }
 
 export async function listViolations(query: GpsViolationsListQuery) {

@@ -258,7 +258,7 @@ export const gpsGuide: DocumentationGuide = {
             },
             {
               title: 'Review a recorded route.',
-              text: 'Choose Route history for the selected vehicle. Use Last hour or another preset, or choose From and To and press Load route. Each view covers up to 24 hours; you can select older dates. Route start and Route end show the first and last reports in that period. Press Play to replay the trip, drag the slider to a moment, and choose 5× to 120× speed.',
+              text: 'Choose Route history for the selected vehicle. Use Last hour or another preset, or choose From and To and press Load route. Each view covers up to 24 hours; you can select older dates. Route start and Route end show the first and last reports in that period. Press Play to replay the trip, drag the slider to a moment, and choose 5× to 120× speed. To replay a trip ticket, open the ticket and press View route under its date.',
               expected:
                 'The map shows recorded positions. Lines connect reports, and missing intervals remain gaps. The telemetry panel above still shows the latest report, separate from the historical route.'
             }
@@ -344,9 +344,9 @@ export const gpsGuide: DocumentationGuide = {
                 'Ask support to copy the exact ID from that message. Check that it matches the IMEI field in MMS, that the device is Active, and that it has the correct vehicle assignment. Refresh the server lookup after saving.'
             },
             {
-              question: 'What is flagged in GPS Violations?',
+              question: 'What is flagged as a GPS violation?',
               answer:
-                'Movement with no approved trip ticket, movement outside the trip ticket’s schedule, and speed above 60 km/h in Davao City or 80 km/h elsewhere. Vehicles have a 1-hour allowance before the trip starts and after it ends, which is not flagged: a 7am to 5pm trip may move from 6am to 6pm. Reports below 10 km/h are ignored, because a parked tracker drifts. Admins see the list.'
+                'Movement with no approved trip ticket, movement outside the trip ticket’s schedule, and speed above 60 km/h in Davao City or 80 km/h elsewhere. Vehicles have a 1-hour allowance before the trip starts and after it ends, which is not flagged: a 7am to 5pm trip may move from 6am to 6pm. Reports below 10 km/h are ignored, because a parked tracker drifts. Admins find the list on GPS Map under Violations, and every admin gets a notification when a violation starts.'
             },
             {
               question: 'The map shows an unrelated vehicle or an old date.',

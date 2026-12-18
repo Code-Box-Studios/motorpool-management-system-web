@@ -116,6 +116,7 @@ enum NotificationType {
   job_order_awaiting_action
   job_order_approved
   job_order_completed
+  gps_violation
 }
 
 // ---------- Auth (spec §4.1) ----------

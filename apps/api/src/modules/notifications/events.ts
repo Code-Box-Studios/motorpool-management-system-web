@@ -1,8 +1,14 @@
-import type { TripTicket, TripDate, JobOrder } from '@prisma/client';
+import type {
+  GpsViolation,
+  GpsViolationType,
+  JobOrder,
+  TripDate,
+  TripTicket
+} from '@prisma/client';
 import { describeJobOrder } from '@mms/shared';
 import type { AuthenticatedUser } from '../../middleware/require-auth.js';
 import { prisma } from '../../lib/prisma.js';
-import { formatDisplayDate } from '../../lib/timezone.js';
+import { formatDisplayDate, formatDisplayMoment } from '../../lib/timezone.js';
 import {
   adminIds,
   evpIds,
@@ -381,4 +387,57 @@ export async function jobOrderCompleted(
     body: 'The repair was completed and closed.',
     linkTo: jobOrderLink(order.id)
   }));
+}
+
+// ---------- GPS ----------
+
+// The violations list, narrowed to the vehicle and kind of breach. It shows the
+// event's full extent, which is not known yet when this is written.
+const gpsViolationsLink = (plate: string, type: GpsViolationType) =>
+  `/gps-map?view=violations&search=${encodeURIComponent(plate)}&type=${type}`;
+
+/**
+ * A vehicle started breaking a GPS rule. Admins review violations, so every
+ * admin hears, once, when the event starts. Later reports only widen it.
+ */
+export async function gpsViolationStarted(violation: GpsViolation) {
+  await notify(async () => {
+    const [vehicle, ticket] = await Promise.all([
+      prisma.vehicle.findUniqueOrThrow({
+        where: { id: violation.vehicleId },
+        select: { licensePlate: true }
+      }),
+      violation.tripTicketId
+        ? prisma.tripTicket.findUnique({
+            where: { id: violation.tripTicketId },
+            select: { ticketNo: true }
+          })
+        : null
+    ]);
+    const plate = vehicle.licensePlate;
+    const trip = ticket ? ref('TT', ticket.ticketNo) : null;
+    const place = violation.insideDavao
+      ? 'in Davao City'
+      : 'outside Davao City';
+    const started = `Started ${formatDisplayMoment(violation.startedAt)}`;
+    const copy =
+      violation.type === 'speeding'
+        ? {
+            title: `${plate} went over the speed limit`,
+            body: `${Math.round(violation.topSpeed)} km/h where the limit is ${violation.speedLimit} km/h, ${place}${trip ? `, on ${trip}` : ''}. ${started}.`
+          }
+        : {
+            title:
+              violation.type === 'outside_schedule'
+                ? `${plate} moved outside the schedule of ${trip ?? 'its trip ticket'}`
+                : `${plate} moved without a trip ticket`,
+            body: `${started}, ${place}.`
+          };
+    return {
+      userIds: await adminIds(),
+      type: 'gps_violation' as const,
+      ...copy,
+      linkTo: gpsViolationsLink(plate, violation.type)
+    };
+  });
 }

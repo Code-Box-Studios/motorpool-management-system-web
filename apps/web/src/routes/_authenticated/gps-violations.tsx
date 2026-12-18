@@ -1,19 +1,15 @@
-import GpsViolationsPage from '@/components/pages/gps-violations';
-import { AdminOnly } from '@/components/shared/admin-only';
-import { USER_ROLES } from '@/lib/enums';
-import { createFileRoute } from '@tanstack/react-router';
-import { TriangleAlert } from 'lucide-react';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
+// The list moved onto GPS Map. Older links and notifications still land on it.
 export const Route = createFileRoute('/_authenticated/gps-violations')({
-  component: () => (
-    <AdminOnly>
-      <GpsViolationsPage />
-    </AdminOnly>
-  ),
-  staticData: {
-    title: 'GPS Violations',
-    icon: TriangleAlert,
-    group: 'Management',
-    allowedRoles: [USER_ROLES.admin]
+  beforeLoad: ({ location }) => {
+    throw redirect({
+      to: '/gps-map',
+      search: {
+        ...(location.search as Record<string, unknown>),
+        view: 'violations'
+      },
+      replace: true
+    });
   }
 });

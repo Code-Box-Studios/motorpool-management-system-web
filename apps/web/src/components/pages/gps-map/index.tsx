@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Crosshair, Maximize2, Minimize2, RadioTower } from 'lucide-react';
 import PageHeader from '@/components/shared/page-header';
 import VehicleMap from '@/components/shared/vehicle-map';
@@ -21,10 +21,13 @@ import VehicleOverview from './vehicle-overview';
 import RouteHistory from './route-history';
 
 export default function GpsMapPage({
-  linked
+  linked,
+  tabs
 }: {
   /** A vehicle and period to open on, from a link such as a violation's. */
   linked?: { vehicleId: string; from: string; to: string };
+  /** The switch to the violations list, for those who may see it. */
+  tabs?: ReactNode;
 }) {
   const workspaceRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -133,6 +136,7 @@ export default function GpsMapPage({
           description="Live vehicle telemetry and recorded routes from real tracker reports."
         />
       )}
+      {!isFullscreen && tabs}
       <div
         ref={workspaceRef}
         className={cn(

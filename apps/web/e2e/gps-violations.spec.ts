@@ -152,7 +152,16 @@ test('the admin sees each violation, filters them, and opens the route behind on
 }) => {
   const historyRequests = await serve(page);
   await login(page, 'admin');
-  await page.getByRole('link', { name: 'GPS Violations' }).click();
+  // The list is a tab on GPS Map, not a page of its own.
+  await expect(page.getByRole('link', { name: 'GPS Violations' })).toHaveCount(
+    0
+  );
+  await page
+    .locator('[data-sidebar="menu-button"]')
+    .getByText('GPS Map', { exact: true })
+    .click();
+  await page.getByRole('tab', { name: 'Violations' }).click();
+  await expect(page).toHaveURL(/\/gps-map\?view=violations$/);
 
   const speeding = page
     .getByRole('row')
@@ -168,7 +177,10 @@ test('the admin sees each violation, filters them, and opens the route behind on
   await expect(unlogged).toContainText('Outside Davao City');
   await expect(unlogged).toContainText('One report');
 
+  // Older links to the separate page still land on the list.
   await page.goto('/gps-violations?type=speeding');
+  await expect(page).toHaveURL(/\/gps-map\?.*view=violations/);
+  expect(new URL(page.url()).searchParams.get('type')).toBe('speeding');
   await expect(speeding).toBeVisible();
   await expect(unlogged).toHaveCount(0);
 
@@ -226,9 +238,77 @@ test('route playback moves along the recorded positions and skips the silence', 
   expect(Number(await slider.inputValue())).toBeLessThan(60_000);
 });
 
-test('nobody but the admin reaches the violations list', async ({ page }) => {
+test('the admin is notified of a violation and lands on that vehicle’s list', async ({
+  page
+}) => {
+  await serve(page);
+  const read: unknown[] = [];
+  await page.route(
+    (url) => url.pathname === '/api/notifications',
+    (r) =>
+      r.fulfill({
+        json: {
+          data: [
+            {
+              id: '55555555-5555-4555-8555-555555555555',
+              type: 'gps_violation',
+              title: 'VIO-001 went over the speed limit',
+              body: '72 km/h where the limit is 60 km/h, in Davao City, on TT-2050. Started Nov 10, 10:00 AM.',
+              linkTo: '/gps-map?view=violations&search=VIO-001&type=speeding',
+              readAt: null,
+              createdAt: new Date().toISOString(),
+              currentStatus: null
+            }
+          ],
+          unread: 1
+        }
+      })
+  );
+  await page.route('**/api/notifications/mark-read', (r) => {
+    read.push(r.request().postDataJSON());
+    return r.fulfill({ json: { count: 1, unread: 0 } });
+  });
+  await login(page, 'admin');
+  await page.getByRole('button', { name: 'Notifications, 1 unread' }).click();
+  await page.getByText('VIO-001 went over the speed limit').click();
+
+  await expect(page).toHaveURL(/\/gps-map\?/);
+  const search = new URL(page.url()).searchParams;
+  expect(Object.fromEntries(search)).toEqual({
+    view: 'violations',
+    search: 'VIO-001',
+    type: 'speeding'
+  });
+  await expect(page.getByRole('tab', { name: 'Violations' })).toHaveAttribute(
+    'aria-selected',
+    'true'
+  );
+  await expect(page.getByLabel('Search GPS violations')).toHaveValue('VIO-001');
+  await expect(
+    page.getByRole('row').filter({ hasText: 'Over speed limit' })
+  ).toBeVisible();
+  await expect(
+    page.getByRole('row').filter({ hasText: 'No trip ticket' })
+  ).toHaveCount(0);
+  expect(read).toEqual([{ ids: ['55555555-5555-4555-8555-555555555555'] }]);
+});
+
+test('nobody but the admin sees the violations list', async ({ page }) => {
+  const listed: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/gps/violations'))
+      listed.push(request.url());
+  });
   await serve(page);
   await login(page, 'evp');
   await page.goto('/gps-violations');
-  await page.waitForURL(/\/dashboard/);
+  await expect(page).toHaveURL(/\/gps-map/);
+  await expect(
+    page.getByRole('heading', { name: 'Registered Trackers' })
+  ).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Violations' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'GPS Violations' })).toHaveCount(
+    0
+  );
+  expect(listed).toEqual([]);
 });

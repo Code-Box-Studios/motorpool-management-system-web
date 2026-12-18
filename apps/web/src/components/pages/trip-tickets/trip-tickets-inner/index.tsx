@@ -74,7 +74,7 @@ import { useAuth } from '@/hooks/use-auth';
 import { useUserRole } from '@/hooks/use-user-role';
 import { useBreadcrumbLabel } from '@/hooks/use-breadcrumb';
 import { formatRef } from '@/lib/utils/reference';
-import { FUEL_TYPE, TRIP_TICKET_STATUS } from '@/lib/enums';
+import { FUEL_TYPE, TRIP_TICKET_STATUS, USER_ROLES } from '@/lib/enums';
 
 // Preserve date-only values and render trip instants in the fleet's timezone.
 const dateOf = (value: string | null | undefined) => {
@@ -512,6 +512,9 @@ const TripTicketsInner = () => {
   // the requester who owns the ticket (`requestedById`, which is why
   // `prepared_by` is not a fallback here). A terminal ticket offers nothing.
   const isAdmin = userRole?.roles?.name?.toLowerCase() === 'admin';
+  // The roles the GPS Map route itself admits.
+  const canOpenGpsMap =
+    isAdmin || userRole?.roles?.name === USER_ROLES.evp_operations;
   const isOwner = Boolean(user?.id && tripTicket.requested_by === user.id);
   // Cancellation endpoints allow admins and requesters. Historical ownership
   // alone does not grant cancellation rights after a user's role changes.
@@ -1732,6 +1735,7 @@ const TripTicketsInner = () => {
             dates={tripTicket.dates}
             ticketStatus={status}
             canManage={canManageCancellations}
+            routeVehicleId={canOpenGpsMap ? tripTicket.vehicle_id : undefined}
             personName={personName}
           />
 

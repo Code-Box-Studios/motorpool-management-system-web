@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import {
   GPS_VIOLATION_LABELS,
@@ -86,7 +87,8 @@ function routePeriod(violation: GpsViolationRow) {
   };
 }
 
-export default function GpsViolationsPage() {
+/** The violations list, shown on GPS Map under its Violations tab. */
+export default function GpsViolationsPage({ tabs }: { tabs?: ReactNode }) {
   const {
     page,
     sort,
@@ -110,11 +112,12 @@ export default function GpsViolationsPage() {
   const violations = data?.data ?? [];
 
   return (
-    <div>
+    <div className="space-y-5">
       <PageHeader
-        title="GPS Violations"
+        title="GPS Map"
         description={`Found automatically in GPS reports: movement with no approved trip ticket, movement outside the trip ticket’s schedule, and speed above ${SPEED_LIMITS.insideDavao} km/h in Davao City or ${SPEED_LIMITS.outsideDavao} km/h elsewhere. Vehicles have a ${TRIP_ALLOWANCE_MINUTES}-minute allowance before the trip starts and after it ends, which is not flagged.`}
       />
+      {tabs}
       <Card>
         <CardContent>
           <ListToolbar

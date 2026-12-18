@@ -256,6 +256,59 @@ describe('GPS violations', () => {
     ]);
   });
 
+  it('tells every admin once when a violation starts, not on each report', async () => {
+    const { user: admin } = await createTestUser({ email: 'a1@test.local' });
+    const { user: other } = await createTestUser({ email: 'a2@test.local' });
+    await createTestUser({ role: 'evp_operations', email: 'evp@test.local' });
+    const ticket = await schedule({
+      start: manila('13:00'),
+      end: manila('17:00')
+    });
+    const { licensePlate: plate } = await prisma.vehicle.findUniqueOrThrow({
+      where: { id: vehicleId }
+    });
+    const trip = `TT-${ticket.ticketNo}`;
+
+    await report(manila('09:00'), 30);
+    await report(manila('09:02'), 45);
+    await report(manila('15:00'), 95, TAGUM);
+    await report(manila('15:01'), 110, TAGUM);
+    await report(manila('09:00', '2026-08-18'), 30);
+
+    const sent = await prisma.notification.findMany({
+      orderBy: [{ createdAt: 'asc' }, { title: 'asc' }]
+    });
+    expect(new Set(sent.map((row) => row.userId))).toEqual(
+      new Set([admin.id, other.id])
+    );
+    const link = (type: string) =>
+      `/gps-map?view=violations&search=${encodeURIComponent(plate)}&type=${type}`;
+    expect(
+      sent
+        .filter((row) => row.userId === admin.id)
+        .map(({ type, title, body, linkTo }) => ({ type, title, body, linkTo }))
+    ).toEqual([
+      {
+        type: 'gps_violation',
+        title: `${plate} moved outside the schedule of ${trip}`,
+        body: 'Started Aug 17, 9:00 AM, in Davao City.',
+        linkTo: link('outside_schedule')
+      },
+      {
+        type: 'gps_violation',
+        title: `${plate} went over the speed limit`,
+        body: `95 km/h where the limit is 80 km/h, outside Davao City, on ${trip}. Started Aug 17, 3:00 PM.`,
+        linkTo: link('speeding')
+      },
+      {
+        type: 'gps_violation',
+        title: `${plate} moved without a trip ticket`,
+        body: 'Started Aug 18, 9:00 AM, in Davao City.',
+        linkTo: link('unlogged_movement')
+      }
+    ]);
+  });
+
   it('keeps the position when the violation check fails', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     const original = prisma.$transaction;

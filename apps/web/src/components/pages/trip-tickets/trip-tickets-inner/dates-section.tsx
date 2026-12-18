@@ -6,6 +6,8 @@
 // already a lie by omission; the API stopped writing them and this table is
 // where that information actually lives now.
 import { useState } from 'react';
+import { Link } from '@tanstack/react-router';
+import { Route } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import StatusBadge from '@/components/shared/status-badge';
 import TableFilters from '@/components/shared/table-filters';
@@ -52,6 +54,50 @@ const odometerOf = (value: number | null) =>
     `${value.toLocaleString()} km`
   );
 
+const DAY_MS = 24 * 3600_000;
+
+/**
+ * When this outing's vehicle was out: the guard's recorded times, else the
+ * schedule. Null when there is nothing to replay yet. Route history shows at
+ * most 24 hours, so a longer outing opens on its first day.
+ */
+function outingPeriod(date: TripDateRow) {
+  const now = Date.now();
+  const from = Date.parse(date.pre_trip_checked_at ?? date.start_ts);
+  if (date.status === 'cancelled' || from > now) return null;
+  const to = date.post_trip_checked_at
+    ? Date.parse(date.post_trip_checked_at)
+    : date.status === 'in_progress'
+      ? now
+      : Date.parse(date.end_ts);
+  return {
+    from: new Date(from).toISOString(),
+    to: new Date(Math.min(to, from + DAY_MS)).toISOString()
+  };
+}
+
+function OutingRouteLink({
+  vehicleId,
+  date
+}: {
+  vehicleId: string;
+  date: TripDateRow;
+}) {
+  const period = outingPeriod(date);
+  if (!period) return null;
+  return (
+    <Link
+      to="/gps-map"
+      search={{ vehicleId, ...period }}
+      aria-label={`View route for ${dayOf(date.start_ts)}`}
+      className="text-primary mt-1 flex w-fit items-center gap-1 py-1 text-sm hover:underline"
+    >
+      <Route aria-hidden="true" className="size-3.5" />
+      View route
+    </Link>
+  );
+}
+
 interface TripDatesSectionProps {
   ticketId: string;
   dates: TripDateRow[];
@@ -62,6 +108,9 @@ interface TripDatesSectionProps {
   /** Admin or the owning requester — the only actors the cancel endpoint
    *  accepts (403 NOT_TICKET_OWNER otherwise). */
   canManage: boolean;
+  /** The ticket's vehicle, when the viewer may open GPS Map. Offers each
+   *  outing's recorded route. */
+  routeVehicleId?: string;
   /** Resolves a user id to a display name, e.g. a guard's. */
   personName: (userId: string | null | undefined) => string | undefined;
 }
@@ -77,6 +126,7 @@ export function TripDatesSection({
   dates,
   ticketStatus,
   canManage,
+  routeVehicleId,
   personName
 }: TripDatesSectionProps) {
   const [cancellingDateId, setCancellingDateId] = useState<string | null>(null);
@@ -107,6 +157,9 @@ export function TripDatesSection({
   const hasCancellableDate = dates.some((d) => d.status === 'scheduled');
   const showActionsColumn =
     canManage && ticketAllowsCancel && hasCancellableDate;
+  // A ticket that was never approved sent nobody out.
+  const ticketWentOut =
+    ticketAllowsCancel || ticketStatus === TRIP_TICKET_STATUS.COMPLETED;
 
   return (
     <DetailSection
@@ -167,6 +220,9 @@ export function TripDatesSection({
               <TableRow key={d.id}>
                 <TableCell className="font-medium whitespace-nowrap">
                   {dayOf(d.start_ts)}
+                  {routeVehicleId && ticketWentOut && (
+                    <OutingRouteLink vehicleId={routeVehicleId} date={d} />
+                  )}
                 </TableCell>
                 <TableCell className="whitespace-nowrap">
                   {windowOf(d.start_ts, d.end_ts)}
